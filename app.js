@@ -21917,3 +21917,565 @@ function renderNumaCycle3Trial(trial, modelArea, compArea, badge) {
         renderNumaTrial._c3Hooked = true;
     }
 })();
+
+/* ============================================================================
+   28. NUMAMTS ENGINE — CICLO 4 (v1.0.0-ciclo4)
+   LAYOUT L7 (LOUSA DE TRAÇADO GUIADO) • M5.3 (TRAÇADO + TANGRAM)
+   M7.1 (GRAFIA 0–9 ANTI-ESPELHAMENTO) • M7.2 (GRADE D/U + RESERVA) • M7.3
+   ============================================================================ */
+
+/* 28.1 Waypoints Direcionais (0–100) para Formas 2D e Algarismos 0–9 */
+const L7_TRACE_PATHS = {
+    CIRCULO:   [[50, 14], [74, 24], [86, 50], [74, 76], [50, 86], [26, 76], [14, 50], [26, 24], [50, 14]],
+    QUADRADO:  [[20, 20], [50, 20], [80, 20], [80, 50], [80, 80], [50, 80], [20, 80], [20, 50], [20, 20]],
+    TRIANGULO: [[50, 16], [66, 48], [84, 82], [50, 82], [16, 82], [34, 48], [50, 16]],
+    RETANGULO: [[12, 28], [50, 28], [88, 28], [88, 72], [50, 72], [12, 72], [12, 28]],
+    '0': [[50, 14], [72, 26], [76, 50], [72, 74], [50, 86], [28, 74], [24, 50], [28, 26], [50, 14]],
+    '1': [[36, 28], [52, 16], [52, 48], [52, 84]],
+    '2': [[26, 30], [48, 16], [72, 26], [68, 46], [46, 64], [24, 84], [52, 84], [76, 84]],
+    '3': [[26, 24], [52, 16], [72, 28], [52, 48], [74, 66], [52, 84], [26, 76]],
+    '4': [[62, 16], [42, 44], [22, 62], [50, 62], [78, 62], [62, 42], [62, 84]],
+    '5': [[72, 18], [46, 18], [30, 18], [30, 44], [54, 44], [74, 60], [54, 84], [28, 78]],
+    '6': [[66, 18], [44, 24], [28, 48], [30, 74], [52, 84], [72, 70], [58, 50], [32, 54]],
+    '7': [[24, 20], [50, 20], [76, 20], [60, 50], [44, 84]],
+    '8': [[50, 16], [30, 28], [50, 48], [72, 68], [50, 84], [28, 68], [50, 48], [70, 28], [50, 16]],
+    '9': [[70, 34], [52, 16], [30, 28], [34, 48], [58, 48], [70, 34], [66, 62], [44, 84]]
+};
+
+/* 28.2 Gerador de Tentativas do Ciclo 4 (M5.3, M7.1, M7.2 e M7.3) */
+function buildNumaCycle4Trials(mod) {
+    const id = mod.id;
+
+    /* M5.3 — Traçado de Formas (L7) + Composição Espacial / Tangram (L4) */
+    if (id === 'M5_3') {
+        return {
+            cycles: [1, 2],
+            byCycle: {
+                1: [
+                    { layout: 'L7', kind: 'L7_TRACE', pathKey: 'CIRCULO',   label: 'CÍRCULO',   fading: 0, prompt: 'Trace o CÍRCULO seguindo o ponto verde', relation: 'TRACADO' },
+                    { layout: 'L7', kind: 'L7_TRACE', pathKey: 'QUADRADO',  label: 'QUADRADO',  fading: 0, prompt: 'Trace o QUADRADO começando pelo ponto verde', relation: 'TRACADO' },
+                    { layout: 'L7', kind: 'L7_TRACE', pathKey: 'TRIANGULO', label: 'TRIÂNGULO', fading: 1, prompt: 'Trace o TRIÂNGULO seguindo o pontilhado', relation: 'TRACADO' },
+                    { layout: 'L7', kind: 'L7_TRACE', pathKey: 'RETANGULO', label: 'RETÂNGULO', fading: 1, prompt: 'Trace o RETÂNGULO', relation: 'TRACADO' }
+                ],
+                2: [
+                    { layout: 'L4', kind: 'L4_TANGRAM', targetModel: 'SQUARE_2TRI', needed: ['TRI_L', 'TRI_R'], distractors: ['CIRC'], prompt: 'Use 2 triângulos para formar o QUADRADO', relation: 'TANGRAM' },
+                    { layout: 'L4', kind: 'L4_TANGRAM', targetModel: 'RECT_2SQ',    needed: ['SQ_L', 'SQ_R'],   distractors: ['TRI_L'], prompt: 'Use 2 quadrados para formar o RETÂNGULO', relation: 'TANGRAM' },
+                    { layout: 'L4', kind: 'L4_TANGRAM', targetModel: 'HOUSE',       needed: ['ROOF', 'WALL'],   distractors: ['CIRC'], prompt: 'Monte a CASA combinando triângulo e quadrado', relation: 'TANGRAM' }
+                ]
+            }
+        };
+    }
+
+    /* M7.1 — Grafia de Algarismos (0 a 9 • Guia Forte → Pontilhado) */
+    if (id === 'M7_1') {
+        const digits = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
+        return {
+            cycles: [1, 2],
+            byCycle: {
+                1: digits.slice(0, 5).map(d => ({
+                    layout: 'L7', kind: 'L7_TRACE', pathKey: d, label: d, fading: 0,
+                    prompt: `Escreva o número ${d} começando no ponto verde`, relation: 'GRAFIA'
+                })),
+                2: digits.slice(5, 10).map(d => ({
+                    layout: 'L7', kind: 'L7_TRACE', pathKey: d, label: d, fading: 1,
+                    prompt: `Escreva o número ${d} seguindo a direção da seta`, relation: 'GRAFIA'
+                }))
+            }
+        };
+    }
+
+    /* M7.2 — Armar e Efetuar Contas na Grade (D / U • Sem e Com Reserva) */
+    if (id === 'M7_2') {
+        return {
+            cycles: [1, 2],
+            byCycle: {
+                1: [
+                    { layout: 'L6', kind: 'L6_GRID_ADD', a: 14, b: 5,  needArm: true,  prompt: 'Arme e resolva: 14 + 5',  relation: 'GRADE_DU' },
+                    { layout: 'L6', kind: 'L6_GRID_ADD', a: 23, b: 14, needArm: true,  prompt: 'Arme e resolva: 23 + 14', relation: 'GRADE_DU' },
+                    { layout: 'L6', kind: 'L6_GRID_ADD', a: 31, b: 16, needArm: true,  prompt: 'Arme e resolva: 31 + 16', relation: 'GRADE_DU' }
+                ],
+                2: [
+                    { layout: 'L6', kind: 'L6_GRID_ADD', a: 17, b: 6,  needArm: false, prompt: 'Resolva com reserva ("vai um"): 17 + 6',  relation: 'RESERVA' },
+                    { layout: 'L6', kind: 'L6_GRID_ADD', a: 28, b: 15, needArm: false, prompt: 'Resolva com reserva ("vai um"): 28 + 15', relation: 'RESERVA' },
+                    { layout: 'L6', kind: 'L6_GRID_ADD', a: 36, b: 18, needArm: false, prompt: 'Resolva com reserva ("vai um"): 36 + 18', relation: 'RESERVA' }
+                ]
+            }
+        };
+    }
+
+    /* M7.3 — Cadeia Completa (SD Único) & Autocorreção (Caça ao Erro) */
+    if (id === 'M7_3') {
+        return {
+            cycles: [1, 2],
+            byCycle: {
+                1: [
+                    { layout: 'L6', kind: 'L6_GRID_ADD', a: 24, b: 13, needArm: true, prompt: 'Resolva a conta completa: 24 + 13', relation: 'CADEIA' },
+                    { layout: 'L6', kind: 'L6_GRID_ADD', a: 18, b: 14, needArm: true, prompt: 'Resolva a conta completa: 18 + 14', relation: 'CADEIA' }
+                ],
+                2: [
+                    { layout: 'L5', kind: 'L5_ERROR_HUNT', a: 14, b: 5,  shownD: 1, shownU: 8, wrongField: 'resU', correctDigit: 9, prompt: 'Confira a conta: toque no número errado e corrija', relation: 'CHECAGEM' },
+                    { layout: 'L5', kind: 'L5_ERROR_HUNT', a: 17, b: 6,  shownD: 1, shownU: 3, wrongField: 'resD', correctDigit: 2, prompt: 'Algo faltou na Dezena! Toque no erro e corrija', relation: 'CHECAGEM' },
+                    { layout: 'L5', kind: 'L5_ERROR_HUNT', a: 25, b: 13, shownD: 4, shownU: 8, wrongField: 'resD', correctDigit: 3, prompt: 'Confira a conta: toque no número errado e corrija', relation: 'CHECAGEM' }
+                ]
+            }
+        };
+    }
+
+    return null;
+}
+
+/* 28.3 Renderizador Layout L7 — Lousa de Traçado Direcional (Canvas 2D) */
+function renderNumaL7TraceTrial(trial, modelArea, compArea, badge) {
+    badge.innerText = trial.fading === 0 ? 'L7 • Traçado (Guia Completo)' : 'L7 • Traçado (Pontilhado)';
+    modelArea.innerHTML = `<div class="l4-prompt-pill" onclick="speakTTS('${trial.prompt}', true)">${UI_SVGS.volumeSm}<span>${trial.prompt}</span></div>`;
+    setTimeout(() => speakTTS(trial.prompt, true), 220);
+
+    const rawPts = L7_TRACE_PATHS[trial.pathKey] || L7_TRACE_PATHS['0'];
+    const size = 268;
+    const pts = rawPts.map(([px, py]) => ({ x: (px / 100) * size, y: (py / 100) * size }));
+    const hitRadius = 26;
+
+    const shell = document.createElement('div');
+    shell.className = 'l7-canvas-shell';
+    shell.innerHTML = `
+        <span class="l7-fading-pill">${trial.fading === 0 ? 'Fading 1/2 • Guia Contínuo + Seta' : 'Fading 2/2 • Pontilhado Leve'}</span>
+        <div class="l7-canvas-stage">
+            <canvas id="l7-canvas" class="l7-trace-canvas" width="${size}" height="${size}"></canvas>
+        </div>
+        <div class="l4-actions-bar">
+            <button type="button" class="btn-action btn-cancel" id="l7-btn-clear">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                Apagar
+            </button>
+            <button type="button" class="btn-action" id="l7-btn-check" style="background:var(--success); border-bottom-color:var(--success-dark);">${UI_SVGS.check} Verificar</button>
+        </div>
+    `;
+    compArea.appendChild(shell);
+
+    const canvas = shell.querySelector('#l7-canvas');
+    const ctx = canvas.getContext('2d');
+    let nextWpIdx = 0;
+    let strokes = [];
+    let activeStroke = null;
+
+    const redraw = () => {
+        ctx.clearRect(0, 0, size, size);
+
+        // 1. Trilha guia (contínua ou pontilhada)
+        ctx.save();
+        ctx.beginPath();
+        pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+        ctx.strokeStyle = trial.fading === 0 ? '#CBD5E1' : '#E2E8F0';
+        ctx.lineWidth = trial.fading === 0 ? 18 : 10;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        if (trial.fading > 0) ctx.setLineDash([8, 10]);
+        ctx.stroke();
+        ctx.restore();
+
+        // 2. Seta direcional do ponto 0 -> ponto 1 (anti-espelhamento)
+        if (pts.length >= 2) {
+            const p0 = pts[0], p1 = pts[1];
+            const ang = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+            const ax = p0.x + Math.cos(ang) * 24;
+            const ay = p0.y + Math.sin(ang) * 24;
+            ctx.save();
+            ctx.strokeStyle = '#10B981';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(ax, ay);
+            ctx.stroke();
+            ctx.fillStyle = '#10B981';
+            ctx.beginPath();
+            ctx.arc(p0.x, p0.y, 9, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // 3. Próximo waypoint discreto
+        if (nextWpIdx < pts.length) {
+            const wp = pts[nextWpIdx];
+            ctx.save();
+            ctx.fillStyle = 'rgba(28, 176, 246, 0.28)';
+            ctx.beginPath();
+            ctx.arc(wp.x, wp.y, 12, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // 4. Traços feitos pelo aluno
+        ctx.save();
+        ctx.strokeStyle = '#0284C7';
+        ctx.lineWidth = 11;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        strokes.forEach(st => {
+            if (st.length < 2) return;
+            ctx.beginPath();
+            st.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+            ctx.stroke();
+        });
+        ctx.restore();
+    };
+    redraw();
+
+    const getPos = (e) => {
+        const r = canvas.getBoundingClientRect();
+        return {
+            x: (e.clientX - r.left) * (size / r.width),
+            y: (e.clientY - r.top) * (size / r.height)
+        };
+    };
+
+    const advanceWaypoints = (pt) => {
+        while (nextWpIdx < pts.length) {
+            const wp = pts[nextWpIdx];
+            if (Math.hypot(pt.x - wp.x, pt.y - wp.y) <= hitRadius) {
+                nextWpIdx++;
+            } else {
+                break;
+            }
+        }
+    };
+
+    canvas.addEventListener('pointerdown', (e) => {
+        if (blockClicks) return;
+        const p = getPos(e);
+        activeStroke = [p];
+        strokes.push(activeStroke);
+        advanceWaypoints(p);
+        redraw();
+        if (canvas.setPointerCapture) { try { canvas.setPointerCapture(e.pointerId); } catch (err) {} }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+        if (!activeStroke || blockClicks) return;
+        const p = getPos(e);
+        activeStroke.push(p);
+        advanceWaypoints(p);
+        redraw();
+    });
+
+    const endDraw = () => {
+        if (!activeStroke) return;
+        activeStroke = null;
+        if (nextWpIdx >= pts.length) {
+            handleNumaAnswer(true, shell.querySelector('.l7-canvas-stage'), trial);
+        }
+    };
+    canvas.addEventListener('pointerup', endDraw);
+    canvas.addEventListener('pointercancel', endDraw);
+
+    shell.querySelector('#l7-btn-clear').onclick = () => {
+        if (blockClicks) return;
+        playSound('click');
+        strokes = [];
+        nextWpIdx = 0;
+        redraw();
+    };
+    shell.querySelector('#l7-btn-check').onclick = () => {
+        if (blockClicks) return;
+        const ratio = nextWpIdx / Math.max(1, pts.length);
+        handleNumaAnswer(ratio >= 0.8, shell.querySelector('.l7-canvas-stage'), trial);
+    };
+}
+
+/* 28.4 Renderizador Composição Espacial / Tangram (M5.3 Ciclo 2) */
+function renderNumaTangramTrial(trial, modelArea, compArea, badge) {
+    badge.innerText = 'L4 • Composição Espacial (Tangram)';
+    modelArea.innerHTML = `<div class="l4-prompt-pill" onclick="speakTTS('${trial.prompt}', true)">${UI_SVGS.volumeSm}<span>${trial.prompt}</span></div>`;
+    setTimeout(() => speakTTS(trial.prompt, true), 220);
+
+    const placed = new Set();
+    const pieceDefs = {
+        TRI_L: { label: 'Triângulo', svg: `<svg viewBox="0 0 64 64" width="60" height="60"><polygon points="8,8 56,8 8,56" fill="#38BDF8" stroke="#0369A1" stroke-width="2.5"/></svg>` },
+        TRI_R: { label: 'Triângulo', svg: `<svg viewBox="0 0 64 64" width="60" height="60"><polygon points="56,8 56,56 8,56" fill="#0EA5E9" stroke="#0369A1" stroke-width="2.5"/></svg>` },
+        SQ_L:  { label: 'Quadrado',  svg: `<svg viewBox="0 0 64 64" width="60" height="60"><rect x="10" y="10" width="44" height="44" rx="4" fill="#22C55E" stroke="#15803D" stroke-width="2.5"/></svg>` },
+        SQ_R:  { label: 'Quadrado',  svg: `<svg viewBox="0 0 64 64" width="60" height="60"><rect x="10" y="10" width="44" height="44" rx="4" fill="#16A34A" stroke="#15803D" stroke-width="2.5"/></svg>` },
+        ROOF:  { label: 'Telhado',   svg: `<svg viewBox="0 0 64 64" width="60" height="60"><polygon points="32,10 56,52 8,52" fill="#EF4444" stroke="#991B1B" stroke-width="2.5"/></svg>` },
+        WALL:  { label: 'Parede',    svg: `<svg viewBox="0 0 64 64" width="60" height="60"><rect x="12" y="12" width="40" height="40" rx="3" fill="#F59E0B" stroke="#B45309" stroke-width="2.5"/></svg>` },
+        CIRC:  { label: 'Círculo',   svg: `<svg viewBox="0 0 64 64" width="60" height="60"><circle cx="32" cy="32" r="22" fill="#A855F7" stroke="#6B21A8" stroke-width="2.5"/></svg>` }
+    };
+
+    const stage = document.createElement('div');
+    stage.className = 'tangram-stage';
+    const bp = document.createElement('div');
+    bp.className = 'tangram-blueprint';
+    const piecesRow = document.createElement('div');
+    piecesRow.className = 'tangram-pieces-row';
+
+    const drawBlueprint = () => {
+        if (trial.targetModel === 'SQUARE_2TRI') {
+            bp.innerHTML = `<svg viewBox="0 0 120 120" width="160" height="160">
+                <rect x="10" y="10" width="100" height="100" fill="#F8FAFC" stroke="#64748B" stroke-width="3" stroke-dasharray="6 5"/>
+                ${placed.has('TRI_L') ? '<polygon points="10,10 110,10 10,110" fill="#38BDF8" stroke="#0369A1" stroke-width="2.5"/>' : ''}
+                ${placed.has('TRI_R') ? '<polygon points="110,10 110,110 10,110" fill="#0EA5E9" stroke="#0369A1" stroke-width="2.5"/>' : ''}
+            </svg>`;
+        } else if (trial.targetModel === 'RECT_2SQ') {
+            bp.innerHTML = `<svg viewBox="0 0 160 100" width="180" height="110">
+                <rect x="10" y="15" width="140" height="70" fill="#F8FAFC" stroke="#64748B" stroke-width="3" stroke-dasharray="6 5"/>
+                ${placed.has('SQ_L') ? '<rect x="10" y="15" width="70" height="70" fill="#22C55E" stroke="#15803D" stroke-width="2.5"/>' : ''}
+                ${placed.has('SQ_R') ? '<rect x="80" y="15" width="70" height="70" fill="#16A34A" stroke="#15803D" stroke-width="2.5"/>' : ''}
+            </svg>`;
+        } else {
+            bp.innerHTML = `<svg viewBox="0 0 120 130" width="160" height="170">
+                <polygon points="60,8 106,58 14,58" fill="${placed.has('ROOF') ? '#EF4444' : '#F8FAFC'}" stroke="${placed.has('ROOF') ? '#991B1B' : '#64748B'}" stroke-width="3" ${placed.has('ROOF') ? '' : 'stroke-dasharray="6 5"'}/>
+                <rect x="24" y="58" width="72" height="62" fill="${placed.has('WALL') ? '#F59E0B' : '#F8FAFC'}" stroke="${placed.has('WALL') ? '#B45309' : '#64748B'}" stroke-width="3" ${placed.has('WALL') ? '' : 'stroke-dasharray="6 5"'}/>
+            </svg>`;
+        }
+    };
+    drawBlueprint();
+
+    shuffleArray([...trial.needed, ...trial.distractors]).forEach(pk => {
+        const def = pieceDefs[pk];
+        if (!def) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tangram-piece-btn';
+        btn.innerHTML = `${def.svg}<span style="font-size:0.74rem; font-weight:800; color:var(--text-light);">${def.label}</span>`;
+        btn.onclick = () => {
+            if (blockClicks || btn.classList.contains('used')) return;
+            if (trial.needed.includes(pk)) {
+                playSound('click');
+                placed.add(pk);
+                btn.classList.add('used');
+                drawBlueprint();
+                if (trial.needed.every(k => placed.has(k))) {
+                    handleNumaAnswer(true, bp, trial);
+                }
+            } else {
+                handleNumaAnswer(false, btn, trial);
+            }
+        };
+        piecesRow.appendChild(btn);
+    });
+
+    stage.appendChild(bp);
+    stage.appendChild(piecesRow);
+    compArea.appendChild(stage);
+}
+
+/* 28.5 Renderizador Grade Vertical D/U (M7.2 Armar/Reserva & M7.3 Cadeia/Autocorreção) */
+function renderNumaGridAlgorithmTrial(trial, modelArea, compArea, badge) {
+    const aD = Math.floor(trial.a / 10), aU = trial.a % 10;
+    const bD = Math.floor(trial.b / 10), bU = trial.b % 10;
+    const sum = trial.a + trial.b;
+    const resD = Math.floor(sum / 10), resU = sum % 10;
+    const hasCarry = (aU + bU) >= 10;
+
+    /* M7.3 Ciclo 2 — Caça ao Erro (Autocorreção) */
+    if (trial.kind === 'L5_ERROR_HUNT') {
+        badge.innerText = 'L5 • Verificação e Autocorreção';
+        modelArea.innerHTML = `<div class="l4-prompt-pill" onclick="speakTTS('${trial.prompt}', true)">${UI_SVGS.volumeSm}<span>${trial.prompt}</span></div>`;
+        setTimeout(() => speakTTS(trial.prompt, true), 220);
+
+        let selectedWrong = false;
+        const shell = document.createElement('div');
+        shell.className = 'l6-grid-shell';
+        shell.innerHTML = `
+            <div class="l6-du-board">
+                <div></div><div class="l6-du-col-hdr is-d">D</div><div class="l6-du-col-hdr is-u">U</div>
+                <div></div><div class="l6-du-cell is-locked">${aD || ''}</div><div class="l6-du-cell is-locked">${aU}</div>
+                <div class="l6-du-op-sign">+</div><div class="l6-du-cell is-locked">${bD || ''}</div><div class="l6-du-cell is-locked">${bU}</div>
+                <div class="l6-du-op-line"></div>
+                <div></div>
+                <button type="button" class="l6-du-cell is-filled" id="eh-resD">${trial.shownD}</button>
+                <button type="button" class="l6-du-cell is-filled" id="eh-resU">${trial.shownU}</button>
+            </div>
+            <div class="l6-keypad" id="eh-keypad" style="display:none;"></div>
+        `;
+        compArea.appendChild(shell);
+
+        const cellD = shell.querySelector('#eh-resD');
+        const cellU = shell.querySelector('#eh-resU');
+        const keypad = shell.querySelector('#eh-keypad');
+
+        const pickCell = (field, btnEl) => {
+            if (blockClicks || selectedWrong) return;
+            if (field === trial.wrongField) {
+                playSound('click');
+                selectedWrong = true;
+                btnEl.classList.add('is-error-target', 'is-active');
+                btnEl.innerText = '?';
+                keypad.style.display = 'flex';
+            } else {
+                handleNumaAnswer(false, btnEl, trial);
+            }
+        };
+        cellD.onclick = () => pickCell('resD', cellD);
+        cellU.onclick = () => pickCell('resU', cellU);
+
+        for (let d = 0; d <= 9; d++) {
+            const kb = document.createElement('button');
+            kb.type = 'button';
+            kb.className = 'l6-key-btn';
+            kb.innerText = String(d);
+            kb.onclick = () => {
+                if (blockClicks || !selectedWrong) return;
+                const targetEl = trial.wrongField === 'resD' ? cellD : cellU;
+                targetEl.innerText = String(d);
+                handleNumaAnswer(d === trial.correctDigit, targetEl, trial);
+            };
+            keypad.appendChild(kb);
+        }
+        return;
+    }
+
+    /* M7.2 & M7.3 Ciclo 1 — Armar e Efetuar na Grade D/U (com Reserva "Vai Um") */
+    badge.innerText = hasCarry ? 'L6 • Grade D/U (Com Reserva)' : 'L6 • Armar e Efetuar (D / U)';
+    modelArea.innerHTML = `<div class="l4-prompt-pill" onclick="speakTTS('${trial.prompt}', true)">${UI_SVGS.volumeSm}<span>${trial.prompt}</span></div>`;
+    setTimeout(() => speakTTS(trial.prompt, true), 220);
+
+    const editableOrder = [];
+    if (trial.needArm) {
+        if (aD > 0) editableOrder.push('aD');
+        editableOrder.push('aU');
+        if (bD > 0) editableOrder.push('bD');
+        editableOrder.push('bU');
+    }
+    editableOrder.push('resU');
+    if (hasCarry) editableOrder.push('carry');
+    editableOrder.push('resD');
+
+    const values = {
+        aD: trial.needArm ? '' : (aD > 0 ? String(aD) : ''),
+        aU: trial.needArm ? '' : String(aU),
+        bD: trial.needArm ? '' : (bD > 0 ? String(bD) : ''),
+        bU: trial.needArm ? '' : String(bU),
+        carry: '',
+        resU: '',
+        resD: ''
+    };
+    let activeKey = editableOrder[0];
+
+    const shell = document.createElement('div');
+    shell.className = 'l6-grid-shell';
+    const board = document.createElement('div');
+    board.className = 'l6-du-board';
+    const keypad = document.createElement('div');
+    keypad.className = 'l6-keypad';
+    const actions = document.createElement('div');
+    actions.className = 'l4-actions-bar';
+
+    const redrawBoard = () => {
+        const mkCell = (key, extraCls = '') => {
+            const isEd = editableOrder.includes(key);
+            const isAct = (key === activeKey);
+            const val = values[key];
+            const cls = `l6-du-cell ${extraCls} ${isEd ? (isAct ? 'is-active' : (val !== '' ? 'is-filled' : '')) : 'is-locked'}`;
+            return `<button type="button" class="${cls}" data-cell-key="${key}" ${isEd ? '' : 'disabled'}>${val}</button>`;
+        };
+
+        board.innerHTML = `
+            <div></div><div class="l6-du-col-hdr is-d">D</div><div class="l6-du-col-hdr is-u">U</div>
+            ${hasCarry ? `<div></div>${mkCell('carry', 'is-carry ' + (values.carry ? 'carry-pop' : ''))}<div></div>` : ''}
+            <div></div>${mkCell('aD')}${mkCell('aU')}
+            <div class="l6-du-op-sign">+</div>${mkCell('bD')}${mkCell('bU')}
+            <div class="l6-du-op-line"></div>
+            <div></div>${mkCell('resD')}${mkCell('resU')}
+        `;
+        board.querySelectorAll('[data-cell-key]').forEach(btn => {
+            if (!btn.disabled) {
+                btn.onclick = () => {
+                    playSound('click');
+                    activeKey = btn.dataset.cellKey;
+                    redrawBoard();
+                };
+            }
+        });
+    };
+    redrawBoard();
+
+    for (let d = 0; d <= 9; d++) {
+        const kb = document.createElement('button');
+        kb.type = 'button';
+        kb.className = 'l6-key-btn';
+        kb.innerText = String(d);
+        kb.onclick = () => {
+            if (blockClicks || !activeKey) return;
+            playSound('click');
+            values[activeKey] = String(d);
+            const idx = editableOrder.indexOf(activeKey);
+            if (idx >= 0 && idx < editableOrder.length - 1) {
+                activeKey = editableOrder[idx + 1];
+            }
+            redrawBoard();
+        };
+        keypad.appendChild(kb);
+    }
+
+    const btnClear = document.createElement('button');
+    btnClear.type = 'button'; btnClear.className = 'btn-action btn-cancel'; btnClear.innerText = 'Apagar';
+    btnClear.onclick = () => {
+        if (blockClicks || !activeKey) return;
+        playSound('click');
+        values[activeKey] = '';
+        redrawBoard();
+    };
+
+    const btnDone = document.createElement('button');
+    btnDone.type = 'button'; btnDone.className = 'btn-action';
+    btnDone.style.cssText = 'background:var(--success); border-bottom-color:var(--success-dark); min-width:170px;';
+    btnDone.innerHTML = `${UI_SVGS.check} Conferir`;
+    btnDone.onclick = () => {
+        const okArm = !trial.needArm || (
+            Number(values.aD || 0) === aD && Number(values.aU || -1) === aU &&
+            Number(values.bD || 0) === bD && Number(values.bU || -1) === bU
+        );
+        const okCarry = !hasCarry || Number(values.carry || 0) === 1;
+        const okRes = (Number(values.resD || 0) === resD && Number(values.resU || -1) === resU);
+        handleNumaAnswer(okArm && okCarry && okRes, board, trial);
+    };
+
+    actions.appendChild(btnClear);
+    actions.appendChild(btnDone);
+    shell.appendChild(board);
+    shell.appendChild(keypad);
+    shell.appendChild(actions);
+    compArea.appendChild(shell);
+}
+
+/* 28.6 Plugando o Ciclo 4 no Motor NumaMTS (Seções 26 e 27) */
+(function installNumaCycle4Hooks() {
+    if (typeof buildNumaTrialsForModule === 'function' && !buildNumaTrialsForModule._c4Hooked) {
+        const origBuild = buildNumaTrialsForModule;
+        buildNumaTrialsForModule = function (mod) {
+            return origBuild(mod) || buildNumaCycle4Trials(mod);
+        };
+        buildNumaTrialsForModule._c4Hooked = true;
+    }
+
+    if (typeof renderNumaTrial === 'function' && !renderNumaTrial._c4Hooked) {
+        const origRender = renderNumaTrial;
+        renderNumaTrial = function () {
+            if (session && session.numaData) {
+                const trial = session.trials[session.currentTrialIdx];
+                if (trial && ['L7_TRACE', 'L4_TANGRAM', 'L6_GRID_ADD', 'L5_ERROR_HUNT'].includes(trial.kind)) {
+                    clearAllTrialTimers();
+                    blockClicks = true;
+                    trialStartTime = Date.now();
+                    applyGameStageBackground();
+                    const modelArea = document.getElementById('model-area');
+                    const compArea = document.getElementById('comparisons-area');
+                    const badge = document.getElementById('cycle-indicator');
+                    const counterPill = document.getElementById('trial-counter-pill');
+                    const abaDock = document.getElementById('aba-dock');
+                    if (abaDock) abaDock.style.display = 'none';
+                    if (counterPill) counterPill.innerText = `${session.currentTrialIdx + 1} / ${session.trials.length}`;
+                    modelArea.innerHTML = '';
+                    compArea.innerHTML = '';
+
+                    if (trial.kind === 'L7_TRACE') renderNumaL7TraceTrial(trial, modelArea, compArea, badge);
+                    else if (trial.kind === 'L4_TANGRAM') renderNumaTangramTrial(trial, modelArea, compArea, badge);
+                    else renderNumaGridAlgorithmTrial(trial, modelArea, compArea, badge);
+
+                    setTimeout(() => { blockClicks = false; }, (state && state.settings && state.settings.latency) || 350);
+                    return;
+                }
+            }
+            return origRender();
+        };
+        renderNumaTrial._c4Hooked = true;
+    }
+})();

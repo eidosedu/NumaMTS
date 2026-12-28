@@ -6572,3 +6572,236 @@ body.high-contrast-mode .model-card.feedback-error {
     justify-content: center;
     gap: 8px;
 }
+
+/* ============================================================================
+   21. NUMAMTS CICLO 4 — LOUSA L7 (TRAÇADO), TANGRAM E GRADE VERTICAL D/U
+   ============================================================================ */
+
+/* Layout L7 — Lousa de Traçado Guiado (Formas M5.3 & Algarismos M7.1) */
+.l7-canvas-shell {
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+.l7-canvas-stage {
+    position: relative;
+    width: 268px;
+    height: 268px;
+    background: #FFFFFF;
+    border: 3px solid var(--border);
+    border-bottom: 6px solid #94A3B8;
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: var(--shadow-soft);
+    touch-action: none;
+}
+
+.l7-trace-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: crosshair;
+    touch-action: none;
+}
+
+.l7-fading-pill {
+    font-size: 0.74rem;
+    font-weight: 900;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--primary-light);
+    color: var(--primary-dark);
+    border: 1.5px solid #7DD3FC;
+}
+
+/* Composição Espacial / Tangram Simplificado (M5.3 Ciclo 2) */
+.tangram-stage {
+    width: 100%;
+    max-width: 680px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+}
+
+.tangram-blueprint {
+    width: 210px;
+    height: 210px;
+    background: #FFFFFF;
+    border: 2.5px dashed var(--primary);
+    border-radius: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    box-shadow: var(--shadow-card);
+}
+
+.tangram-pieces-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+}
+
+.tangram-piece-btn {
+    background: #FFFFFF;
+    border: 2px solid var(--border);
+    border-bottom: 4px solid #94A3B8;
+    border-radius: 16px;
+    padding: 10px 14px;
+    min-width: 92px;
+    min-height: 92px;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+    transition: transform 0.1s ease, opacity 0.16s ease;
+}
+
+.tangram-piece-btn:active { transform: translateY(2px); }
+.tangram-piece-btn.used { opacity: 0.24; pointer-events: none; }
+
+/* Layout L6 — Grade Vertical D/U (Armar e Efetuar • M7.2 e M7.3) */
+.l6-grid-shell {
+    width: 100%;
+    max-width: 720px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+}
+
+.l6-du-board {
+    background: #FFFFFF;
+    border: 2.5px solid var(--border);
+    border-bottom: 5px solid #94A3B8;
+    border-radius: 22px;
+    padding: 16px 26px 20px 26px;
+    box-shadow: var(--shadow-card);
+    display: grid;
+    grid-template-columns: 38px 64px 64px;
+    gap: 8px;
+    align-items: center;
+    justify-items: center;
+}
+
+.l6-du-col-hdr {
+    width: 100%;
+    text-align: center;
+    font-size: 0.82rem;
+    font-weight: 900;
+    padding: 4px 0;
+    border-radius: 8px;
+}
+
+.l6-du-col-hdr.is-d { background: #E0F2FE; color: #0369A1; }
+.l6-du-col-hdr.is-u { background: #FEF9C3; color: #A16207; }
+
+.l6-du-cell {
+    width: 60px;
+    height: 60px;
+    border-radius: 14px;
+    border: 2px solid var(--border);
+    background: #F8FAFC;
+    font-size: 2rem;
+    font-weight: 900;
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: border-color 0.14s ease, background 0.14s ease, transform 0.12s ease;
+}
+
+.l6-du-cell.is-carry {
+    width: 44px;
+    height: 44px;
+    font-size: 1.25rem;
+    border-style: dashed;
+    border-color: #F59E0B;
+    background: #FFFBEB;
+    color: #B45309;
+}
+
+.l6-du-cell.is-carry.carry-pop {
+    animation: carryPopIn 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes carryPopIn {
+    0%   { transform: scale(0.4) translateY(18px); opacity: 0; }
+    100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+.l6-du-cell.is-active {
+    border-color: var(--primary);
+    background: #EFF6FF;
+    box-shadow: 0 0 0 3px var(--primary-light);
+}
+
+.l6-du-cell.is-filled {
+    border-color: #64748B;
+    background: #FFFFFF;
+}
+
+.l6-du-cell.is-locked {
+    cursor: default;
+    background: #FFFFFF;
+    border-color: #CBD5E1;
+}
+
+.l6-du-cell.is-error-target {
+    border-color: var(--danger);
+    background: var(--danger-light);
+    color: #B91C1C;
+}
+
+.l6-du-op-line {
+    grid-column: 1 / -1;
+    width: 100%;
+    height: 4px;
+    border-radius: 999px;
+    background: #0F172A;
+    margin: 2px 0;
+}
+
+.l6-du-op-sign {
+    font-size: 1.9rem;
+    font-weight: 900;
+    color: var(--primary-dark);
+}
+
+.l6-keypad {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    max-width: 560px;
+}
+
+.l6-key-btn {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    border: 2px solid #1E293B;
+    border-bottom: 5px solid #1E293B;
+    background: #FFFFFF;
+    color: var(--text);
+    font-size: 1.5rem;
+    font-weight: 900;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.l6-key-btn:active {
+    transform: translateY(2px);
+    border-bottom-width: 2px;
+}
