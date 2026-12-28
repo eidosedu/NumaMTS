@@ -5923,3 +5923,313 @@ body.high-contrast-mode .model-card.feedback-error {
     letter-spacing: 0.3px;
     box-shadow: var(--shadow-card);
 }
+
+/* ============================================================================
+   19. NUMAMTS (v1.0.0) — CONJUNTOS C/C*, BASE 10, REAL, LAYOUT L4 E MATRIZ
+   ============================================================================ */
+.numa-set-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px;
+    min-width: 112px;
+    min-height: 76px;
+    max-width: 240px;
+}
+
+.numa-set-row { flex-wrap: nowrap; }
+.numa-set-grid { flex-wrap: wrap; max-width: 210px; gap: 5px; }
+.numa-set-scatter { flex-wrap: wrap; max-width: 225px; gap: 8px; padding: 12px; }
+
+.numa-set-empty {
+    width: 96px;
+    height: 68px;
+    border: 2.5px dashed #94A3B8;
+    border-radius: 14px;
+    background: #F8FAFC;
+}
+
+/* Blocos Base 10 */
+.numa-b10-wrap {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 14px;
+    padding: 8px 10px;
+}
+
+.numa-b10-tens {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+}
+
+.numa-b10-rod {
+    width: 16px;
+    height: 104px;
+    display: flex;
+    flex-direction: column;
+    border: 1.5px solid #0369A1;
+    border-radius: 4px;
+    overflow: hidden;
+    background: #38BDF8;
+}
+
+.numa-b10-rod span {
+    flex: 1;
+    border-bottom: 1px solid rgba(3, 105, 161, 0.55);
+}
+
+.numa-b10-rod span:last-child { border-bottom: none; }
+
+.numa-b10-ones {
+    display: grid;
+    grid-template-columns: repeat(3, 14px);
+    gap: 4px;
+    align-content: end;
+}
+
+.numa-b10-cube {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    background: #FACC15;
+    border: 1.5px solid #A16207;
+    display: inline-block;
+}
+
+/* Moedas e Cédulas (Real) */
+.numa-brl-coin {
+    border-radius: 50%;
+    border: 3px solid;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    line-height: 1;
+    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.14);
+}
+.numa-brl-coin span { font-size: 0.65rem; }
+.numa-brl-coin strong { font-size: 1.15rem; }
+
+.numa-brl-bill {
+    border-radius: 10px;
+    border: 2.5px solid;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 1.05rem;
+    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.12);
+}
+.numa-brl-corner {
+    position: absolute;
+    top: 3px;
+    left: 6px;
+    font-size: 0.65rem;
+    opacity: 0.75;
+}
+
+/* Layout L4 — Zona de Coleta, Correspondência 1:1 e Fábrica de Dezenas */
+.l4-workspace {
+    width: 100%;
+    max-width: 860px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+}
+
+.l4-prompt-pill {
+    background: #FFFFFF;
+    border: 2px solid var(--border);
+    border-radius: 999px;
+    padding: 8px 20px;
+    font-size: 1.1rem;
+    font-weight: 900;
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: var(--shadow-card);
+}
+
+.l4-target-zone {
+    width: 100%;
+    min-height: 126px;
+    background: rgba(255, 255, 255, 0.94);
+    border: 3px dashed var(--primary);
+    border-radius: 22px;
+    padding: 14px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.l4-target-zone.l4-drag-over {
+    background: var(--primary-light);
+    border-color: var(--primary-dark);
+}
+
+.l4-slot-cell {
+    width: 72px;
+    height: 78px;
+    border-radius: 16px;
+    background: #F8FAFC;
+    border: 2px dashed #94A3B8;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    position: relative;
+    cursor: pointer;
+}
+
+.l4-slot-cell.filled {
+    border-style: solid;
+    border-color: var(--success);
+    background: var(--success-light);
+}
+
+.l4-tenframe-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 52px);
+    grid-template-rows: repeat(2, 52px);
+    gap: 6px;
+    padding: 10px;
+    background: #EFF6FF;
+    border: 2.5px solid var(--primary);
+    border-radius: 16px;
+}
+
+.l4-tenframe-cell {
+    border: 2px dashed #93C5FD;
+    border-radius: 10px;
+    background: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.l4-tenframe-cell.filled {
+    border-style: solid;
+    border-color: #0284C7;
+    background: #BAE6FD;
+}
+
+.l4-bank-tray {
+    width: 100%;
+    background: #FFFFFF;
+    border: 2px solid var(--border);
+    border-radius: 20px;
+    padding: 12px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    box-shadow: var(--shadow-card);
+}
+
+.l4-token-item {
+    width: 62px;
+    height: 62px;
+    border-radius: 14px;
+    background: #F8FAFC;
+    border: 2px solid var(--border);
+    border-bottom: 4px solid #94A3B8;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: grab;
+    touch-action: none;
+    transition: transform 0.1s ease, opacity 0.15s ease;
+}
+
+.l4-token-item:active { transform: translateY(2px); cursor: grabbing; }
+.l4-token-item.used { opacity: 0.22; pointer-events: none; }
+
+.l4-actions-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+}
+
+/* Badge de Teste em Extinção (Bloco IV Sidman) */
+.extinction-badge-pill {
+    background: #F1F5F9;
+    border: 1.5px solid #64748B;
+    color: #334155;
+    padding: 5px 13px;
+    border-radius: 999px;
+    font-weight: 900;
+    font-size: 0.78rem;
+}
+
+/* Matriz de Equivalência Numérica (Telemetria Aba 2) */
+.numa-matrix-card {
+    background: #FFFFFF;
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: var(--shadow-card);
+}
+
+.numa-matrix-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.numa-matrix-num {
+    font-size: 1.65rem;
+    font-weight: 900;
+    color: var(--text);
+}
+
+.numa-rel-chips {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+}
+
+.numa-rel-chip {
+    font-size: 0.7rem;
+    font-weight: 900;
+    text-align: center;
+    padding: 4px 5px;
+    border-radius: 8px;
+    background: #F1F5F9;
+    color: #64748B;
+    border: 1px solid #E2E8F0;
+}
+
+.numa-rel-chip.rel-ok {
+    background: var(--success-light);
+    color: #065F46;
+    border-color: #86EFAC;
+}
+
+.numa-rel-chip.rel-prog {
+    background: var(--warning-light);
+    color: #92400E;
+    border-color: #FCD34D;
+}
+
+/* Fontes variadas para Reflexividade B-B */
+.numa-font-a { font-family: 'Inter', system-ui, sans-serif; }
+.numa-font-b { font-family: Georgia, 'Times New Roman', serif; }
+.numa-font-c { font-family: 'Courier New', monospace; }
+.numa-font-d { font-family: 'MamaeQueNosFaz', cursive; font-size: 1.2em; }

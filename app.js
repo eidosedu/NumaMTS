@@ -214,7 +214,7 @@ function playPhonemeAudioFile(letter, varIdx = '1', playTwice = false) {
 }
 
 /* BANCO DE IMAGENS LOCAL (INDEXEDDB) */
-const MEDIA_DB_NAME = 'AlfaMTS_MediaDB';
+const MEDIA_DB_NAME = 'NumaMTS_MediaDB';
 const MEDIA_STORE_NAME = 'custom_images';
 let mediaDBInstance = null;
 let customImagesCache = {};
@@ -798,7 +798,7 @@ function createFreshStudentState(firstName = 'ALUNO', entryRoute = 'FONICA') {
     };
 }
 
-let tenantsIndex = JSON.parse(localStorage.getItem('alfamts_tenants_index')) || null;
+let tenantsIndex = JSON.parse(localStorage.getItem('numamts_tenants_index')) || null;
 
 function initTenantsAndActiveStudent() {
     const legacyRaw = localStorage.getItem('eidos_mts_state');
@@ -818,12 +818,12 @@ function initTenantsAndActiveStudent() {
             lockExit: !!(initialState.settings && initialState.settings.security && initialState.settings.security.lockExit),
             students: [{ id: firstId, firstName, createdAt: new Date().toLocaleDateString('pt-BR') }]
         };
-        localStorage.setItem('alfamts_tenants_index', JSON.stringify(tenantsIndex));
-        localStorage.setItem('alfamts_student_' + firstId, JSON.stringify(initialState));
+        localStorage.setItem('numamts_tenants_index', JSON.stringify(tenantsIndex));
+        localStorage.setItem('numamts_student_' + firstId, JSON.stringify(initialState));
     }
     const activeId = tenantsIndex.activeStudentId || tenantsIndex.students[0].id;
     tenantsIndex.activeStudentId = activeId;
-    const stuRaw = localStorage.getItem('alfamts_student_' + activeId);
+    const stuRaw = localStorage.getItem('numamts_student_' + activeId);
     let loaded = null;
     if (stuRaw) {
         try { loaded = JSON.parse(stuRaw); } catch (e) {}
@@ -1142,8 +1142,8 @@ function saveState() {
         if (activeMeta && state.student) {
             activeMeta.firstName = String(state.student).trim().split(/\s+/)[0].toUpperCase();
         }
-        localStorage.setItem('alfamts_tenants_index', JSON.stringify(tenantsIndex));
-        localStorage.setItem('alfamts_student_' + tenantsIndex.activeStudentId, JSON.stringify(state));
+        localStorage.setItem('numamts_tenants_index', JSON.stringify(tenantsIndex));
+        localStorage.setItem('numamts_student_' + tenantsIndex.activeStudentId, JSON.stringify(state));
     }
     localStorage.setItem('eidos_mts_state', JSON.stringify(state));
 }
@@ -1154,9 +1154,9 @@ function switchActiveStudent(studentId) {
     if (!targetMeta) return;
     saveState();
     tenantsIndex.activeStudentId = studentId;
-    localStorage.setItem('alfamts_tenants_index', JSON.stringify(tenantsIndex));
+    localStorage.setItem('numamts_tenants_index', JSON.stringify(tenantsIndex));
 
-    const raw = localStorage.getItem('alfamts_student_' + studentId);
+    const raw = localStorage.getItem('numamts_student_' + studentId);
     let loaded = null;
     if (raw) {
         try { loaded = JSON.parse(raw); } catch (e) {}
@@ -1196,7 +1196,7 @@ function createNewStudentTenant(rawName, entryRoute = 'FONICA') {
     const fresh = createFreshStudentState(firstName, entryRoute);
     fresh.settings.themeColor = state.settings.themeColor || '#1CB0F6';
     tenantsIndex.students.push({ id: newId, firstName, entryRoute: fresh.entryRoute, createdAt: new Date().toLocaleDateString('pt-BR') });
-    localStorage.setItem('alfamts_student_' + newId, JSON.stringify(fresh));
+    localStorage.setItem('numamts_student_' + newId, JSON.stringify(fresh));
     switchActiveStudent(newId);
     return true;
 }
@@ -1207,11 +1207,11 @@ function deleteStudentTenant(studentId) {
         return;
     }
     tenantsIndex.students = tenantsIndex.students.filter(s => s.id !== studentId);
-    localStorage.removeItem('alfamts_student_' + studentId);
+    localStorage.removeItem('numamts_student_' + studentId);
     if (tenantsIndex.activeStudentId === studentId) {
         switchActiveStudent(tenantsIndex.students[0].id);
     } else {
-        localStorage.setItem('alfamts_tenants_index', JSON.stringify(tenantsIndex));
+        localStorage.setItem('numamts_tenants_index', JSON.stringify(tenantsIndex));
     }
     renderStudentSwitcherModalList();
 }
@@ -3334,7 +3334,7 @@ function renderStudentSwitcherModalList() {
             stuAvatar = state.avatar;
         } else {
             try {
-                const raw = localStorage.getItem('alfamts_student_' + stu.id);
+                const raw = localStorage.getItem('numamts_student_' + stu.id);
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     stuAvatar = parsed && parsed.avatar ? parsed.avatar : null;
@@ -3488,7 +3488,7 @@ function handleImportStudentProfileFile(fileList) {
                     createdAt: new Date().toLocaleDateString('pt-BR')
                 });
             }
-            localStorage.setItem('alfamts_student_' + targetId, JSON.stringify(importedState));
+            localStorage.setItem('numamts_student_' + targetId, JSON.stringify(importedState));
             switchActiveStudent(targetId);
             playSound('win');
             renderDashboard();
@@ -15129,7 +15129,7 @@ renderStudentSwitcherModalList = function () {
             stuAvatar = state.avatar;
         } else {
             try {
-                const raw = localStorage.getItem('alfamts_student_' + stu.id);
+                const raw = localStorage.getItem('numamts_student_' + stu.id);
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     stuAvatar = parsed && parsed.avatar ? parsed.avatar : null;
@@ -15242,7 +15242,7 @@ handleAddStudentFromModal = function () {
         cloudOwnerId: user ? user.id : null,
         createdAt: new Date().toLocaleDateString('pt-BR')
     });
-    localStorage.setItem('alfamts_student_' + newId, JSON.stringify(fresh));
+    localStorage.setItem('numamts_student_' + newId, JSON.stringify(fresh));
     switchActiveStudent(newId);
 
     if (window.AlfaSync && typeof window.AlfaSync.enqueueSyncItem === 'function') {
@@ -15973,13 +15973,13 @@ function requestDefinitiveStudentDeletion(targetStudentId = null) {
                         const fallbackId = 'stu_' + Date.now();
                         const fresh = createFreshStudentState('ALUNO', 'FONICA');
                         tenantsIndex.students.push({ id: fallbackId, firstName: 'ALUNO', entryRoute: 'FONICA', cloudOwnerId: null, createdAt: new Date().toLocaleDateString('pt-BR') });
-                        localStorage.setItem('alfamts_student_' + fallbackId, JSON.stringify(fresh));
+                        localStorage.setItem('numamts_student_' + fallbackId, JSON.stringify(fresh));
                         tenantsIndex.activeStudentId = fallbackId;
                     }
                     if (tenantsIndex.activeStudentId === stuId || !tenantsIndex.students.some(s => s.id === tenantsIndex.activeStudentId)) {
                         switchActiveStudent(tenantsIndex.students[0].id);
                     } else {
-                        localStorage.setItem('alfamts_tenants_index', JSON.stringify(tenantsIndex));
+                        localStorage.setItem('numamts_tenants_index', JSON.stringify(tenantsIndex));
                     }
 
                     playSound('win');
@@ -19818,3 +19818,1053 @@ function renderSandboxMechanicTrial() {
         abortGame._v45SandboxPatched = true;
     }
 })();
+
+/* ============================================================================
+   26. NUMAMTS ENGINE (v1.0.0 — CICLO 2)
+   SHIMS DE COMPATIBILIDADE • L4 (COLETA/PARTILHA/1:1/BASE 10) • EXTINÇÃO
+   MÓDULOS M0, M1 E M2 • MATRIZ DE EQUIVALÊNCIA NUMÉRICA NA TELEMETRIA
+   ============================================================================ */
+
+/* 26.1 Shims limpos para zero ReferenceError nos trechos herdados da casca */
+if (typeof window.WORD_BANK === 'undefined') window.WORD_BANK = {};
+if (typeof window.ALL_SYLLABARY_KEYS === 'undefined') window.ALL_SYLLABARY_KEYS = [];
+if (typeof window.PHONOLOGICAL_ALPHABET_MODULES === 'undefined') window.PHONOLOGICAL_ALPHABET_MODULES = [];
+if (typeof window.PALAVRARIO_DRAWERS === 'undefined') window.PALAVRARIO_DRAWERS = [];
+if (typeof window.THEMATIC_UNITS === 'undefined') window.THEMATIC_UNITS = [];
+if (typeof window.SYLLABARY_GEARS === 'undefined') window.SYLLABARY_GEARS = {};
+if (typeof window.EIDOS_MODULES === 'undefined') window.EIDOS_MODULES = (typeof NUMA_MODULES !== 'undefined') ? NUMA_MODULES : [];
+
+/* 26.2 Roteamento dos 6 Eixos Matemáticos e Rotas de Entrada */
+getEffectiveFunctionalAxes = function () {
+    return (typeof FUNCTIONAL_AXES !== 'undefined') ? FUNCTIONAL_AXES : [];
+};
+
+getEffectiveEidosModules = function () {
+    return (typeof NUMA_MODULES !== 'undefined') ? NUMA_MODULES : [];
+};
+
+getModulesListForAxis = function (axisId) {
+    const base = getEffectiveEidosModules()
+        .filter(m => m.axis === axisId)
+        .map(m => ({ id: m.id, label: `${m.code} — ${m.title}`, mod: m }));
+
+    if (axisId === 'EIXO_ALGORITMOS' && state && Array.isArray(state.customModules)) {
+        state.customModules.forEach(cm => {
+            base.push({ id: cm.id, label: `Oficina — ${cm.title}`, mod: cm });
+        });
+    }
+    return base;
+};
+
+getModuleDescriptorById = function (modId) {
+    const m = getEffectiveEidosModules().find(x => x.id === modId);
+    if (m) return m;
+    if (state && Array.isArray(state.customModules)) {
+        return state.customModules.find(x => x.id === modId) || null;
+    }
+    return null;
+};
+
+selectNewStudentRoute = function (routeKey) {
+    const valid = (routeKey === 'CONCEITO_NUMERO') ? 'CONCEITO_NUMERO' : 'BASE_PERCEPTUAL';
+    const hidden = document.getElementById('new-tenant-route-input');
+    if (hidden) hidden.value = valid;
+    const b1 = document.getElementById('new-stu-route-base');
+    const b2 = document.getElementById('new-stu-route-num');
+    if (b1) b1.classList.toggle('active', valid === 'BASE_PERCEPTUAL');
+    if (b2) b2.classList.toggle('active', valid === 'CONCEITO_NUMERO');
+};
+
+createFreshStudentState = (function (origCreate) {
+    return function (firstName = 'ALUNO', entryRoute = 'BASE_PERCEPTUAL') {
+        const routeObj = (typeof ENTRY_ROUTES !== 'undefined' && ENTRY_ROUTES[entryRoute])
+            ? ENTRY_ROUTES[entryRoute]
+            : ENTRY_ROUTES.BASE_PERCEPTUAL;
+        const st = (typeof origCreate === 'function')
+            ? origCreate(firstName, routeObj.id)
+            : { student: firstName, settings: {}, log: [], moduleProgress: {}, unlocked: [], dailyQueue: [] };
+        st.entryRoute = routeObj.id;
+        st.unlocked = [...routeObj.defaultUnlocked];
+        st.dailyQueue = [...routeObj.defaultQueue];
+        st.peiGoals = [{ id: 'goal_1', title: 'Meta 1', items: [...routeObj.defaultQueue], completed: false }];
+        st.activePeiGoalIdx = 0;
+        st.settings.consecDays = 3;
+        st.settings.crit = 90;
+        st.settings.warmupEnabled = false;
+        return st;
+    };
+})(typeof createFreshStudentState === 'function' ? createFreshStudentState : null);
+
+handleAddStudentFromModal = function () {
+    const inp = document.getElementById('new-tenant-name-input');
+    const yearInp = document.getElementById('new-tenant-birth-year');
+    const consentChk = document.getElementById('new-tenant-lgpd-consent');
+    const routeInp = document.getElementById('new-tenant-route-input');
+    const chosenRoute = routeInp ? routeInp.value : '';
+
+    if (chosenRoute !== 'BASE_PERCEPTUAL' && chosenRoute !== 'CONCEITO_NUMERO') {
+        customAlert('Rota Obrigatória', 'Selecione a Rota de Entrada (Base Perceptual ou Conceito de Número).');
+        return;
+    }
+
+    const isCloud = !!(window.AlfaAuth && window.AlfaAuth.isAuthenticatedCloud());
+    const lgpdRes = (window.AlfaAuth && typeof window.AlfaAuth.validateStudentLGPDInput === 'function')
+        ? window.AlfaAuth.validateStudentLGPDInput({
+            firstName: inp ? inp.value : '',
+            birthYear: yearInp ? yearInp.value : '',
+            lgpdConsentAccepted: !!(consentChk && consentChk.checked),
+            cloudSyncEnabled: isCloud
+        })
+        : { ok: true, firstName: String(inp ? inp.value : '').trim().split(/\s+/)[0].toUpperCase(), birthYear: null, lgpdConsent: { accepted: false, timestamp: null, policyVersion: '1.0' } };
+
+    if (!lgpdRes.ok) {
+        customAlert('Validação LGPD', lgpdRes.error);
+        return;
+    }
+
+    const user = (window.AlfaAuth && window.AlfaAuth.getCurrentCloudUser) ? window.AlfaAuth.getCurrentCloudUser() : null;
+    const newId = 'numa_stu_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+    const fresh = createFreshStudentState(lgpdRes.firstName, chosenRoute);
+    fresh.birthYear = lgpdRes.birthYear;
+    fresh.lgpdConsent = lgpdRes.lgpdConsent;
+    fresh.settings.themeColor = (state && state.settings && state.settings.themeColor) || '#1CB0F6';
+
+    tenantsIndex.students.push({
+        id: newId,
+        firstName: lgpdRes.firstName,
+        birthYear: lgpdRes.birthYear,
+        entryRoute: chosenRoute,
+        cloudOwnerId: user ? user.id : null,
+        createdAt: new Date().toLocaleDateString('pt-BR')
+    });
+    localStorage.setItem('numamts_student_' + newId, JSON.stringify(fresh));
+    switchActiveStudent(newId);
+    playSound('win');
+    if (inp) inp.value = '';
+    if (yearInp) yearInp.value = '';
+    if (consentChk) consentChk.checked = false;
+    closeModals();
+};
+
+/* 26.3 Gerador de Blocos de Tentativas (M0, M1 e M2) */
+function pickDistractorNumbers(target, minVal, maxVal, count = 2) {
+    const pool = [];
+    for (let i = minVal; i <= maxVal; i++) {
+        if (i !== target) pool.push(i);
+    }
+    return shuffleArray(pool).slice(0, count);
+}
+
+function buildNumaTrialsForModule(mod) {
+    const id = mod.id;
+    const randItem = () => NUMA_COUNTING_ITEMS[Math.floor(Math.random() * NUMA_COUNTING_ITEMS.length)];
+
+    /* M0.1 — Identidade 2D e Multi-MTS */
+    if (id === 'M0_1') {
+        const items = shuffleArray([...NUMA_COUNTING_ITEMS]).slice(0, 6);
+        return {
+            cycles: [1, 2],
+            byCycle: {
+                1: items.slice(0, 4).map(it => ({ layout: 'L1', kind: 'OBJ_ID', target: it, distractors: shuffleArray(NUMA_COUNTING_ITEMS.filter(x => x.id !== it.id)).slice(0, 2), relation: 'ID-2D' })),
+                2: [{ layout: 'L2', kind: 'OBJ_ID_MM', items: items.slice(0, 3), relation: 'ID-2D' }, { layout: 'L2', kind: 'OBJ_ID_MM', items: items.slice(3, 6), relation: 'ID-2D' }]
+            }
+        };
+    }
+
+    /* M0.2 — Atributos (Cor, Forma, Tamanho) e Classificação L4 */
+    if (id === 'M0_2') {
+        const combos = [
+            { shape: 'CIRCULO', color: NUMA_COLORS[0], size: 54, label: 'CÍRCULO VERMELHO' },
+            { shape: 'QUADRADO', color: NUMA_COLORS[1], size: 54, label: 'QUADRADO AZUL' },
+            { shape: 'TRIANGULO', color: NUMA_COLORS[2], size: 54, label: 'TRIÂNGULO AMARELO' },
+            { shape: 'RETANGULO', color: NUMA_COLORS[3], size: 54, label: 'RETÂNGULO VERDE' }
+        ];
+        return {
+            cycles: [1, 2],
+            byCycle: {
+                1: combos.map(c => ({
+                    layout: 'L1', kind: 'ATTR_SELECT', target: c,
+                    distractors: shuffleArray(combos.filter(x => x.label !== c.label)).slice(0, 2),
+                    relation: 'ATRIB'
+                })),
+                2: [
+                    { layout: 'L4', kind: 'L4_ATTR_CLASSIFY', targetColor: NUMA_COLORS[0], targetShape: 'CIRCULO', prompt: 'Coloque apenas os CÍRCULOS VERMELHOS na caixa', relation: 'CLASS' },
+                    { layout: 'L4', kind: 'L4_ATTR_CLASSIFY', targetColor: NUMA_COLORS[1], targetShape: 'QUADRADO', prompt: 'Coloque apenas os QUADRADOS AZUIS na caixa', relation: 'CLASS' }
+                ]
+            }
+        };
+    }
+
+    /* M0.3 — Pré-Quantitativos (Um, Alguns, Todos, Poucos, Muitos, Mais/Menos, Cheio/Vazio) */
+    if (id === 'M0_3') {
+        return {
+            cycles: [1, 2],
+            byCycle: {
+                1: [
+                    { layout: 'L1', kind: 'PREQUANT_COMPARE', prompt: 'Onde tem MAIS?', correctQty: 7, distQtys: [2, 3], relation: 'PREQ' },
+                    { layout: 'L1', kind: 'PREQUANT_COMPARE', prompt: 'Onde tem MENOS?', correctQty: 2, distQtys: [6, 8], relation: 'PREQ' },
+                    { layout: 'L1', kind: 'PREQUANT_COMPARE', prompt: 'Onde tem MUITOS?', correctQty: 9, distQtys: [1, 2], relation: 'PREQ' },
+                    { layout: 'L1', kind: 'PREQUANT_COMPARE', prompt: 'Onde está VAZIO?', correctQty: 0, distQtys: [3, 6], relation: 'PREQ' }
+                ],
+                2: [
+                    { layout: 'L4', kind: 'L4_COLLECT_RULE', rule: 'ONE', totalBank: 5, prompt: 'Coloque apenas UM item na cesta', relation: 'PREQ' },
+                    { layout: 'L4', kind: 'L4_COLLECT_RULE', rule: 'SOME', totalBank: 6, prompt: 'Coloque ALGUNS itens na cesta (nem 1, nem todos)', relation: 'PREQ' },
+                    { layout: 'L4', kind: 'L4_COLLECT_RULE', rule: 'ALL', totalBank: 4, prompt: 'Coloque TODOS os itens na cesta', relation: 'PREQ' }
+                ]
+            }
+        };
+    }
+
+    /* M0.4 — Correspondência Motora 1:1 */
+    if (id === 'M0_4') {
+        return {
+            cycles: [1],
+            byCycle: {
+                1: [3, 4, 5, 6].map(slots => ({
+                    layout: 'L4', kind: 'L4_ONE_TO_ONE', slots, bankCount: slots + 2, item: randItem(),
+                    prompt: 'Coloque 1 item em cada espaço', relation: '1:1'
+                }))
+            }
+        };
+    }
+
+    /* M1.1 — Cadeia Verbal (L8) + Identidade B-B (L1/L2) + Zero */
+    if (id === 'M1_1') {
+        const nums = shuffleArray([0, 1, 2, 3, 4, 5]);
+        return {
+            cycles: [1, 2, 3],
+            byCycle: {
+                1: [{ layout: 'L8', kind: 'L8_RECITE', prompt: 'Conte de 1 até 5 em voz alta', targetNum: 5, relation: 'CADEIA' }],
+                2: nums.slice(0, 4).map(n => ({ layout: 'L1', kind: 'NUM_BB', target: n, distractors: pickDistractorNumbers(n, 0, 5, 2), relation: 'B-B' })),
+                3: [{ layout: 'L2', kind: 'NUM_BB_MM', nums: nums.slice(0, 3), relation: 'B-B' }, { layout: 'L2', kind: 'NUM_BB_MM', nums: nums.slice(3, 6), relation: 'B-B' }]
+            }
+        };
+    }
+
+    /* M1.2 — Contagem 1:1 e Cardinalidade (Produção de Conjuntos em L4) */
+    if (id === 'M1_2') {
+        const targets = shuffleArray([1, 2, 3, 4, 5]);
+        return {
+            cycles: [1],
+            byCycle: {
+                1: targets.map(n => ({
+                    layout: 'L4', kind: 'L4_PRODUCE_SET', target: n, bankCount: Math.max(8, n + 4), item: randItem(),
+                    prompt: `Coloque exatamente ${n} ${n === 1 ? 'item' : 'itens'} no prato`, relation: '1:1'
+                }))
+            }
+        };
+    }
+
+    /* M1.3 — Linha de Base Auditivo-Visual (A-B, A-C e Composto BC->C) */
+    if (id === 'M1_3') {
+        const nums = shuffleArray([1, 2, 3, 4, 5]);
+        return {
+            cycles: [1, 2, 3],
+            byCycle: {
+                1: nums.map(n => ({ layout: 'L1', kind: 'AUDIO_TO_NUM', target: n, distractors: pickDistractorNumbers(n, 0, 6, 2), relation: 'A-B' })),
+                2: nums.map(n => ({ layout: 'L1', kind: 'AUDIO_TO_SET', target: n, distractors: pickDistractorNumbers(n, 0, 6, 2), variant: 'STD', relation: 'A-C' })),
+                3: [{ layout: 'L3', kind: 'COMPOUND_BC_C', nums: nums.slice(0, 3), relation: 'BC-C' }]
+            }
+        };
+    }
+
+    /* M1.4 — Abstração de Numerosidade (C-C* • Ca a Ce) */
+    if (id === 'M1_4') {
+        const vars = ['Ca', 'Cb', 'Cc', 'Cd', 'Ce'];
+        const nums = shuffleArray([1, 2, 3, 4, 5, 6]);
+        return {
+            cycles: [1, 2],
+            byCycle: {
+                1: vars.map((v, i) => ({ layout: 'L1', kind: 'SET_TO_SET_STAR', target: nums[i], distractors: pickDistractorNumbers(nums[i], 1, 7, 2), variant: v, relation: 'C-C*' })),
+                2: [{ layout: 'L2', kind: 'SET_STAR_MM', nums: nums.slice(0, 3), variant: 'Ce', relation: 'C-C*' }]
+            }
+        };
+    }
+
+    /* M1.5 — Nomeação / Tato (B-D e C-D em L8) */
+    if (id === 'M1_5') {
+        const nums = shuffleArray([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]).slice(0, 5);
+        return {
+            cycles: [1, 2],
+            byCycle: {
+                1: nums.map(n => ({ layout: 'L8', kind: 'L8_TACT_NUM', target: n, relation: 'B-D' })),
+                2: nums.map(n => ({ layout: 'L8', kind: 'L8_TACT_SET', target: n, variant: 'Ce', relation: 'C-D' }))
+            }
+        };
+    }
+
+    /* M1.6 — Sonda de Equivalência de Sidman (EM EXTINÇÃO — SEM FEEDBACK) */
+    if (id === 'M1_6') {
+        const nums = shuffleArray([1, 2, 3, 4, 5, 6]);
+        return {
+            cycles: [1, 2, 3],
+            isExtinction: true,
+            byCycle: {
+                1: nums.slice(0, 3).map(n => ({ layout: 'L1', kind: 'NUM_BB', target: n, distractors: pickDistractorNumbers(n, 0, 8, 2), relation: 'B-B' })),
+                2: [{ layout: 'L2', kind: 'PROBE_B_TO_C', nums: nums.slice(0, 3), variant: 'Ce', relation: 'B-C' }],
+                3: [{ layout: 'L2', kind: 'PROBE_C_TO_B', nums: nums.slice(3, 6), variant: 'Ce', relation: 'C-B' }]
+            }
+        };
+    }
+
+    /* M2.1 — Equivalência Comprimida (11 a 20 • Nível C) */
+    if (id === 'M2_1') {
+        const nums = shuffleArray([11, 12, 13, 14, 15, 16, 17, 18, 19, 20]).slice(0, 6);
+        return {
+            cycles: [1, 2],
+            byCycle: {
+                1: [{ layout: 'L2', kind: 'PROBE_B_TO_C', nums: nums.slice(0, 3), variant: 'STD', relation: 'B-C' }],
+                2: [{ layout: 'L2', kind: 'BASE10_TO_NUM_MM', nums: nums.slice(3, 6), relation: 'C-B' }]
+            }
+        };
+    }
+
+    /* M2.2 — Fábrica de Dezenas (Base 10 em L4) */
+    if (id === 'M2_2') {
+        const nums = shuffleArray([12, 14, 16, 18, 23]).slice(0, 4);
+        return {
+            cycles: [1],
+            byCycle: {
+                1: nums.map(n => ({
+                    layout: 'L4', kind: 'L4_BASE10_FACTORY', target: n,
+                    prompt: `Monte o número ${n} usando a Bandeja de 10`, relation: 'BASE10'
+                }))
+            }
+        };
+    }
+
+    /* M2.3 — Recombinação Decimal (21 a 99 em L5 CRMTS [D][U]) */
+    if (id === 'M2_3') {
+        const nums = shuffleArray([24, 37, 42, 58, 63, 75, 89, 91]).slice(0, 5);
+        return {
+            cycles: [1],
+            byCycle: {
+                1: nums.map(n => ({ layout: 'L5', kind: 'L5_DU_BUILD', target: n, relation: 'RECOMB' }))
+            }
+        };
+    }
+
+    return null;
+}
+
+/* 26.4 Renderizador do Layout L4 (Zona de Coleta, 1:1, Cardinalidade e Fábrica de Dezenas) */
+function renderNumaL4Trial(trial, modelArea, compArea, badge) {
+    modelArea.innerHTML = '';
+    modelArea.style.minHeight = '10px';
+    compArea.innerHTML = '';
+
+    const ws = document.createElement('div');
+    ws.className = 'l4-workspace';
+
+    const promptPill = document.createElement('div');
+    promptPill.className = 'l4-prompt-pill';
+    promptPill.innerHTML = `
+        <button type="button" class="icon-circle-btn" style="width:36px; height:36px;" onclick="speakTTS('${String(trial.prompt || '').replace(/'/g, '')}', true)" title="Ouvir instrução">${UI_SVGS.volumeSm}</button>
+        <span>${trial.prompt || ''}</span>
+    `;
+    ws.appendChild(promptPill);
+    setTimeout(() => speakTTS(trial.prompt || '', true), 220);
+
+    /* Submodo A: Correspondência 1:1 */
+    if (trial.kind === 'L4_ONE_TO_ONE') {
+        badge.innerText = 'L4 • Correspondência 1:1';
+        const zone = document.createElement('div');
+        zone.className = 'l4-target-zone';
+        let filled = 0;
+        const slots = [];
+        for (let i = 0; i < trial.slots; i++) {
+            const cell = document.createElement('div');
+            cell.className = 'l4-slot-cell';
+            cell.dataset.filled = '0';
+            cell.innerHTML = `<span style="font-size:0.7rem; font-weight:900; color:#94A3B8;">${i + 1}</span>`;
+            slots.push(cell);
+            zone.appendChild(cell);
+        }
+
+        const bank = document.createElement('div');
+        bank.className = 'l4-bank-tray';
+        const placeIntoNextSlot = (btnEl, specificSlot = null) => {
+            if (blockClicks || btnEl.classList.contains('used')) return;
+            const slot = (specificSlot && specificSlot.dataset.filled === '0')
+                ? specificSlot
+                : slots.find(s => s.dataset.filled === '0');
+            if (!slot) return;
+            playSound('click');
+            btnEl.classList.add('used');
+            slot.dataset.filled = '1';
+            slot.classList.add('filled');
+            slot.innerHTML = `<img src="${trial.item.img}" alt="" style="width:46px; height:46px; object-fit:contain;" onerror="this.style.display='none';">`;
+            filled++;
+            if (filled >= trial.slots) {
+                setTimeout(() => handleNumaAnswer(true, zone, trial), 260);
+            }
+        };
+
+        for (let i = 0; i < trial.bankCount; i++) {
+            const tok = document.createElement('button');
+            tok.type = 'button';
+            tok.className = 'l4-token-item';
+            tok.innerHTML = `<img src="${trial.item.img}" alt="" style="width:44px; height:44px; object-fit:contain;" onerror="this.outerHTML=NumaGenerators.buildShapeSVG('CIRCULO','${trial.item.color}',38)">`;
+            bindL4DragOrTap(tok, zone, (dropX, dropY) => {
+                const hitSlot = slots.find(s => {
+                    const r = s.getBoundingClientRect();
+                    return dropX >= r.left && dropX <= r.right && dropY >= r.top && dropY <= r.bottom;
+                });
+                placeIntoNextSlot(tok, hitSlot || null);
+            }, () => placeIntoNextSlot(tok, null));
+            bank.appendChild(tok);
+        }
+
+        ws.appendChild(zone);
+        ws.appendChild(bank);
+        compArea.appendChild(ws);
+        return;
+    }
+
+    /* Submodo B: Fábrica de Dezenas (Base 10 — Bandeja de 10 → Barra de Dezena) */
+    if (trial.kind === 'L4_BASE10_FACTORY') {
+        badge.innerText = 'L4 • Fábrica de Dezenas (Base 10)';
+        let rods = 0;
+        let onesInFrame = 0;
+
+        const stage = document.createElement('div');
+        stage.style.cssText = 'display:flex; align-items:center; justify-content:center; gap:20px; flex-wrap:wrap; width:100%;';
+
+        const rodsBox = document.createElement('div');
+        rodsBox.className = 'l4-target-zone';
+        rodsBox.style.cssText = 'width:auto; min-width:160px; min-height:130px; padding:12px 18px;';
+
+        const frame = document.createElement('div');
+        frame.className = 'l4-tenframe-grid';
+
+        const redrawFactory = () => {
+            rodsBox.innerHTML = rods > 0
+                ? `<div class="numa-b10-tens">${`<div class="numa-b10-rod">${'<span></span>'.repeat(10)}</div>`.repeat(rods)}</div>`
+                : `<span style="font-size:0.78rem; font-weight:800; color:#94A3B8;">Dezenas (${rods})</span>`;
+
+            frame.innerHTML = '';
+            for (let i = 0; i < 10; i++) {
+                const c = document.createElement('div');
+                c.className = `l4-tenframe-cell ${i < onesInFrame ? 'filled' : ''}`;
+                if (i < onesInFrame) c.innerHTML = `<span class="numa-b10-cube" style="width:24px; height:24px;"></span>`;
+                frame.appendChild(c);
+            }
+        };
+        redrawFactory();
+
+        stage.appendChild(rodsBox);
+        stage.appendChild(frame);
+        ws.appendChild(stage);
+
+        const actions = document.createElement('div');
+        actions.className = 'l4-actions-bar';
+
+        const btnAddOne = document.createElement('button');
+        btnAddOne.type = 'button';
+        btnAddOne.className = 'btn-action';
+        btnAddOne.innerText = '+ 1 Unidade';
+        btnAddOne.onclick = () => {
+            if (blockClicks) return;
+            playSound('click');
+            onesInFrame++;
+            if (onesInFrame >= 10) {
+                rods++;
+                onesInFrame = 0;
+                playSound('win');
+            }
+            redrawFactory();
+        };
+
+        const btnUndo = document.createElement('button');
+        btnUndo.type = 'button';
+        btnUndo.className = 'btn-action btn-cancel';
+        btnUndo.innerText = 'Limpar';
+        btnUndo.onclick = () => {
+            if (blockClicks) return;
+            playSound('click');
+            rods = 0;
+            onesInFrame = 0;
+            redrawFactory();
+        };
+
+        const btnDone = document.createElement('button');
+        btnDone.type = 'button';
+        btnDone.className = 'btn-action';
+        btnDone.style.cssText = 'background:var(--success); border-bottom-color:var(--success-dark);';
+        btnDone.innerHTML = `${UI_SVGS.check} Pronto`;
+        btnDone.onclick = () => {
+            if (blockClicks) return;
+            const totalBuilt = rods * 10 + onesInFrame;
+            handleNumaAnswer(totalBuilt === trial.target, stage, trial);
+        };
+
+        actions.appendChild(btnAddOne);
+        actions.appendChild(btnUndo);
+        actions.appendChild(btnDone);
+        ws.appendChild(actions);
+        compArea.appendChild(ws);
+        return;
+    }
+
+    /* Submodo C: Coleta Livre em Cesta (M0.2 Classificação, M0.3 Regras, M1.2 Cardinalidade) */
+    badge.innerText = trial.kind === 'L4_PRODUCE_SET' ? 'L4 • Produzir Conjunto' : 'L4 • Coleta e Classificação';
+    const zone = document.createElement('div');
+    zone.className = 'l4-target-zone';
+    const bank = document.createElement('div');
+    bank.className = 'l4-bank-tray';
+
+    const collected = [];
+    const renderCollected = () => {
+        zone.innerHTML = '';
+        if (collected.length === 0) {
+            zone.innerHTML = `<span style="font-size:0.86rem; font-weight:800; color:#94A3B8;">Toque ou arraste os itens para cá</span>`;
+            return;
+        }
+        collected.forEach((rec, idx) => {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'l4-token-item';
+            chip.title = 'Toque para devolver';
+            chip.innerHTML = rec.html;
+            chip.onclick = () => {
+                if (blockClicks) return;
+                playSound('click');
+                collected.splice(idx, 1);
+                rec.btnEl.classList.remove('used');
+                renderCollected();
+            };
+            zone.appendChild(chip);
+        });
+    };
+    renderCollected();
+
+    const bankItems = [];
+    if (trial.kind === 'L4_ATTR_CLASSIFY') {
+        const shapes = ['CIRCULO', 'QUADRADO', 'TRIANGULO'];
+        for (let i = 0; i < 3; i++) {
+            bankItems.push({ isMatch: true, html: buildShapeSVG(trial.targetShape, trial.targetColor.hex, 44) });
+        }
+        for (let i = 0; i < 4; i++) {
+            const sh = shapes[(i + 1) % shapes.length];
+            const col = NUMA_COLORS[(i + 2) % NUMA_COLORS.length];
+            const isSame = (sh === trial.targetShape && col.id === trial.targetColor.id);
+            bankItems.push({ isMatch: isSame, html: buildShapeSVG(sh, col.hex, 44) });
+        }
+    } else {
+        const item = trial.item || NUMA_COUNTING_ITEMS[0];
+        const total = trial.bankCount || trial.totalBank || 8;
+        for (let i = 0; i < total; i++) {
+            bankItems.push({
+                isMatch: true,
+                html: `<img src="${item.img}" alt="" style="width:44px; height:44px; object-fit:contain;" onerror="this.outerHTML=NumaGenerators.buildShapeSVG('CIRCULO','${item.color}',38)">`
+            });
+        }
+    }
+
+    shuffleArray(bankItems).forEach(entry => {
+        const tok = document.createElement('button');
+        tok.type = 'button';
+        tok.className = 'l4-token-item';
+        tok.innerHTML = entry.html;
+        const addFn = () => {
+            if (blockClicks || tok.classList.contains('used')) return;
+            playSound('click');
+            tok.classList.add('used');
+            collected.push({ ...entry, btnEl: tok });
+            renderCollected();
+            if (trial.kind === 'L4_PRODUCE_SET') {
+                speakTTS(getNumberSpokenText(collected.length), true);
+            }
+        };
+        bindL4DragOrTap(tok, zone, addFn, addFn);
+        bank.appendChild(tok);
+    });
+
+    const actions = document.createElement('div');
+    actions.className = 'l4-actions-bar';
+    const btnDone = document.createElement('button');
+    btnDone.type = 'button';
+    btnDone.className = 'btn-action';
+    btnDone.style.cssText = 'background:var(--success); border-bottom-color:var(--success-dark); min-width:180px;';
+    btnDone.innerHTML = `${UI_SVGS.check} Pronto`;
+    btnDone.onclick = () => {
+        if (blockClicks) return;
+        let ok = false;
+        if (trial.kind === 'L4_PRODUCE_SET') ok = (collected.length === trial.target);
+        else if (trial.kind === 'L4_ATTR_CLASSIFY') ok = (collected.length === 3 && collected.every(c => c.isMatch));
+        else if (trial.kind === 'L4_COLLECT_RULE') {
+            if (trial.rule === 'ONE') ok = (collected.length === 1);
+            else if (trial.rule === 'ALL') ok = (collected.length === trial.totalBank);
+            else ok = (collected.length >= 2 && collected.length < trial.totalBank);
+        }
+        handleNumaAnswer(ok, zone, trial);
+    };
+    actions.appendChild(btnDone);
+
+    ws.appendChild(zone);
+    ws.appendChild(bank);
+    ws.appendChild(actions);
+    compArea.appendChild(ws);
+}
+
+function bindL4DragOrTap(el, dropZone, onDrop, onTap) {
+    let sx = 0, sy = 0, dragging = false;
+    el.addEventListener('pointerdown', (e) => {
+        if (blockClicks || el.classList.contains('used')) return;
+        sx = e.clientX; sy = e.clientY; dragging = true;
+        if (el.setPointerCapture) { try { el.setPointerCapture(e.pointerId); } catch (err) {} }
+    });
+    el.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - sx, dy = e.clientY - sy;
+        if (Math.hypot(dx, dy) > 8) {
+            el.style.transform = `translate(${dx}px, ${dy}px) scale(1.06)`;
+            el.style.zIndex = '40';
+            const r = dropZone.getBoundingClientRect();
+            const over = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+            dropZone.classList.toggle('l4-drag-over', over);
+        }
+    });
+    const finish = (e) => {
+        if (!dragging) return;
+        dragging = false;
+        el.style.transform = '';
+        el.style.zIndex = '';
+        dropZone.classList.remove('l4-drag-over');
+        const dist = Math.hypot(e.clientX - sx, e.clientY - sy);
+        if (dist <= 8) {
+            onTap();
+        } else {
+            const r = dropZone.getBoundingClientRect();
+            if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
+                onDrop(e.clientX, e.clientY);
+            }
+        }
+    };
+    el.addEventListener('pointerup', finish);
+    el.addEventListener('pointercancel', finish);
+}
+
+/* 26.5 Motor de Execução NumaMTS (L1, L2, L3, L4, L5, L8 + Modo Extinção) */
+function renderNumaTrial() {
+    if (!session || !session.numaData) return;
+    clearAllTrialTimers();
+    blockClicks = true;
+    trialStartTime = Date.now();
+    applyGameStageBackground();
+
+    const trial = session.trials[session.currentTrialIdx];
+    const modelArea = document.getElementById('model-area');
+    const compArea = document.getElementById('comparisons-area');
+    const badge = document.getElementById('cycle-indicator');
+    const counterPill = document.getElementById('trial-counter-pill');
+    const abaDock = document.getElementById('aba-dock');
+
+    modelArea.innerHTML = '';
+    modelArea.style.minHeight = '128px';
+    compArea.innerHTML = '';
+    compArea.style.display = 'flex';
+    compArea.classList.remove('locked-pointer');
+    if (abaDock) abaDock.style.display = 'none';
+    if (counterPill) counterPill.innerText = `${session.currentTrialIdx + 1} / ${session.trials.length}`;
+
+    const extSuffix = session.isExtinctionTest ? ' • Extinção (Sem Feedback)' : '';
+
+    if (trial.layout === 'L4') {
+        renderNumaL4Trial(trial, modelArea, compArea, badge);
+    } else if (trial.layout === 'L8') {
+        badge.innerText = `L8 • Expressivo (${trial.relation || 'Tato'})${extSuffix}`;
+        if (trial.kind === 'L8_RECITE') {
+            modelArea.innerHTML = `<div class="model-card sentence-mode">${trial.prompt}</div>`;
+        } else if (trial.kind === 'L8_TACT_NUM') {
+            modelArea.innerHTML = `<div class="model-card" style="font-size:4.4rem;">${trial.target}</div>`;
+        } else {
+            modelArea.innerHTML = `<div class="model-card">${buildProceduralSetHTML(trial.target, trial.variant || 'Ce')}</div>`;
+        }
+        compArea.innerHTML = `<div style="font-size:0.9rem; font-weight:800; color:var(--text-light);">Aguardando resposta oral • Registre no painel abaixo</div>`;
+        if (abaDock) abaDock.style.display = 'flex';
+    } else if (trial.layout === 'L2' || trial.layout === 'L3') {
+        modelArea.style.minHeight = '0px';
+        badge.innerText = `${trial.layout} • ${trial.relation || 'Multi-MTS'}${extSuffix}`;
+        let pairs = [];
+        if (trial.kind === 'OBJ_ID_MM') {
+            pairs = trial.items.map(it => {
+                const h = `<img src="${it.img}" alt="${it.label}" style="width:76px; height:76px; object-fit:contain;" onerror="this.outerHTML=NumaGenerators.buildShapeSVG('CIRCULO','${it.color}',60)">`;
+                return { id: it.id, leftHTML: h, rightHTML: h, speak: it.label };
+            });
+        } else if (trial.kind === 'NUM_BB_MM') {
+            const fonts = ['numa-font-a', 'numa-font-b', 'numa-font-c', 'numa-font-d'];
+            pairs = trial.nums.map((n, i) => ({
+                id: String(n),
+                leftHTML: `<span class="${fonts[i % fonts.length]}" style="font-size:2.8rem;">${n}</span>`,
+                rightHTML: `<span class="${fonts[(i + 1) % fonts.length]}" style="font-size:2.8rem;">${n}</span>`,
+                speak: getNumberSpokenText(n)
+            }));
+        } else if (trial.kind === 'COMPOUND_BC_C') {
+            pairs = trial.nums.map(n => ({
+                id: String(n),
+                leftHTML: `<div style="display:flex; flex-direction:column; align-items:center; gap:4px;">${buildProceduralSetHTML(n, 'STD')}<strong style="font-size:1.8rem;">${n}</strong></div>`,
+                rightHTML: `<span style="font-size:2.6rem;">${n}</span>`,
+                speak: getNumberSpokenText(n)
+            }));
+        } else if (trial.kind === 'SET_STAR_MM') {
+            pairs = trial.nums.map(n => ({
+                id: String(n),
+                leftHTML: buildProceduralSetHTML(n, 'STD'),
+                rightHTML: buildProceduralSetHTML(n, trial.variant || 'Ce'),
+                speak: getNumberSpokenText(n)
+            }));
+        } else if (trial.kind === 'PROBE_B_TO_C') {
+            pairs = trial.nums.map(n => ({
+                id: String(n),
+                leftHTML: `<span style="font-size:2.8rem;">${n}</span>`,
+                rightHTML: buildProceduralSetHTML(n, trial.variant || 'Ce'),
+                speak: ''
+            }));
+        } else if (trial.kind === 'PROBE_C_TO_B') {
+            pairs = trial.nums.map(n => ({
+                id: String(n),
+                leftHTML: buildProceduralSetHTML(n, trial.variant || 'Ce'),
+                rightHTML: `<span style="font-size:2.8rem;">${n}</span>`,
+                speak: ''
+            }));
+        } else if (trial.kind === 'BASE10_TO_NUM_MM') {
+            pairs = trial.nums.map(n => ({
+                id: String(n),
+                leftHTML: buildBase10HTML(n),
+                rightHTML: `<span style="font-size:2.6rem;">${n}</span>`,
+                speak: getNumberSpokenText(n)
+            }));
+        }
+
+        renderHorizontalMultiMTSBoard(compArea, pairs, {
+            topoClass: '',
+            onPairError: (cardC, boardEl) => {
+                if (session.isExtinctionTest) {
+                    handleNumaAnswer(false, boardEl, trial);
+                }
+            }
+        });
+        if (abaDock) abaDock.style.display = 'flex';
+    } else if (trial.layout === 'L5' && trial.kind === 'L5_DU_BUILD') {
+        badge.innerText = `L5 • Montar Dezena e Unidade (21–99)${extSuffix}`;
+        const tens = Math.floor(trial.target / 10);
+        const ones = trial.target % 10;
+        const targetDigits = [String(tens), String(ones)];
+        let built = [];
+
+        modelArea.innerHTML = `<div class="model-card" style="gap:10px;">
+            ${buildBase10HTML(trial.target)}
+            <button type="button" class="icon-circle-btn" onclick="speakTTS('${getNumberSpokenText(trial.target)}', true)">${UI_SVGS.volumeSm}</button>
+        </div>`;
+        setTimeout(() => speakTTS(getNumberSpokenText(trial.target), true), 250);
+
+        const wrap = document.createElement('div');
+        wrap.style.cssText = 'display:flex; flex-direction:column; align-items:center; gap:14px;';
+        const slotsEl = document.createElement('div');
+        slotsEl.className = 'crmts-slots';
+        const renderDU = () => {
+            slotsEl.innerHTML = `
+                <div style="text-align:center;"><span style="font-size:0.72rem; font-weight:900; color:#0284C7; display:block;">D</span><div class="crmts-slot ${built[0] ? 'filled' : ''}">${built[0] || ''}</div></div>
+                <div style="text-align:center;"><span style="font-size:0.72rem; font-weight:900; color:#A16207; display:block;">U</span><div class="crmts-slot ${built[1] ? 'filled' : ''}">${built[1] || ''}</div></div>
+            `;
+        };
+        renderDU();
+
+        const poolEl = document.createElement('div');
+        poolEl.className = 'crmts-pool';
+        const dist = shuffleArray(['0','1','2','3','4','5','6','7','8','9'].filter(d => !targetDigits.includes(d))).slice(0, 3);
+        shuffleArray([...targetDigits, ...dist]).forEach(d => {
+            const tile = document.createElement('button');
+            tile.type = 'button';
+            tile.className = 'letter-tile';
+            tile.innerText = d;
+            tile.onclick = () => {
+                if (blockClicks || built.length >= 2) return;
+                playSound('click');
+                built.push(d);
+                renderDU();
+                if (built.length === 2) {
+                    const ok = (built.join('') === String(trial.target));
+                    if (!ok && !session.isExtinctionTest) {
+                        session.attemptsOnCurrent++;
+                        built = [];
+                        slotsEl.classList.add('feedback-error');
+                        setTimeout(() => { slotsEl.classList.remove('feedback-error'); renderDU(); }, 380);
+                        if (session.attemptsOnCurrent >= 2) handleNumaAnswer(false, slotsEl, trial);
+                    } else {
+                        handleNumaAnswer(ok, slotsEl, trial);
+                    }
+                }
+            };
+            poolEl.appendChild(tile);
+        });
+
+        wrap.appendChild(slotsEl);
+        wrap.appendChild(poolEl);
+        compArea.appendChild(wrap);
+    } else {
+        /* L1 — MTS Padrão */
+        badge.innerText = `L1 • ${trial.relation || 'Seleção'}${extSuffix}`;
+        let opts = [];
+        if (trial.kind === 'OBJ_ID') {
+            const mk = (it) => `<img src="${it.img}" alt="${it.label}" style="width:82px; height:82px; object-fit:contain;" onerror="this.outerHTML=NumaGenerators.buildShapeSVG('CIRCULO','${it.color}',64)">`;
+            modelArea.innerHTML = `<div class="model-card">${mk(trial.target)}</div>`;
+            opts = shuffleArray([trial.target, ...trial.distractors]).map(it => ({ html: mk(it), ok: it.id === trial.target.id }));
+        } else if (trial.kind === 'ATTR_SELECT') {
+            modelArea.innerHTML = `<button type="button" class="model-audio-btn" style="width:auto; padding:12px 22px; border-radius:20px; gap:10px;" onclick="speakTTS('${trial.target.label.toLowerCase()}', true)">${UI_SVGS.volumeSm}<span style="font-size:1rem; font-weight:900;">${trial.target.label}</span></button>`;
+            setTimeout(() => speakTTS(trial.target.label.toLowerCase(), true), 220);
+            opts = shuffleArray([trial.target, ...trial.distractors]).map(c => ({ html: buildShapeSVG(c.shape, c.color.hex, 76), ok: c.label === trial.target.label }));
+        } else if (trial.kind === 'PREQUANT_COMPARE') {
+            modelArea.innerHTML = `<div class="model-card sentence-mode" onclick="speakTTS('${trial.prompt}', true)">${trial.prompt}</div>`;
+            setTimeout(() => speakTTS(trial.prompt, true), 220);
+            const item = NUMA_COUNTING_ITEMS[Math.floor(Math.random() * NUMA_COUNTING_ITEMS.length)];
+            opts = shuffleArray([trial.correctQty, ...trial.distQtys]).map(q => ({ html: buildProceduralSetHTML(q, 'Ca', { item }), ok: q === trial.correctQty }));
+        } else if (trial.kind === 'NUM_BB') {
+            const fonts = ['numa-font-a', 'numa-font-b', 'numa-font-c', 'numa-font-d'];
+            modelArea.innerHTML = `<div class="model-card"><span class="${fonts[0]}" style="font-size:4rem;">${trial.target}</span></div>`;
+            opts = shuffleArray([trial.target, ...trial.distractors]).map((n, idx) => ({
+                html: `<span class="${fonts[(idx + 1) % fonts.length]}" style="font-size:3.2rem;">${n}</span>`,
+                ok: n === trial.target
+            }));
+        } else if (trial.kind === 'AUDIO_TO_NUM') {
+            const sp = getNumberSpokenText(trial.target);
+            modelArea.innerHTML = `<button type="button" class="model-audio-btn" onclick="speakTTS('${sp}', true)">${UI_SVGS.volume}</button>`;
+            setTimeout(() => speakTTS(sp, true), 240);
+            opts = shuffleArray([trial.target, ...trial.distractors]).map(n => ({ html: `<span style="font-size:3.4rem;">${n}</span>`, ok: n === trial.target }));
+        } else if (trial.kind === 'AUDIO_TO_SET') {
+            const sp = getNumberSpokenText(trial.target);
+            modelArea.innerHTML = `<button type="button" class="model-audio-btn" onclick="speakTTS('${sp}', true)">${UI_SVGS.volume}</button>`;
+            setTimeout(() => speakTTS(sp, true), 240);
+            opts = shuffleArray([trial.target, ...trial.distractors]).map(n => ({ html: buildProceduralSetHTML(n, trial.variant || 'STD'), ok: n === trial.target }));
+        } else if (trial.kind === 'SET_TO_SET_STAR') {
+            modelArea.innerHTML = `<div class="model-card">${buildProceduralSetHTML(trial.target, 'STD')}</div>`;
+            opts = shuffleArray([trial.target, ...trial.distractors]).map(n => ({ html: buildProceduralSetHTML(n, trial.variant || 'Ce'), ok: n === trial.target }));
+        }
+
+        opts.forEach(o => {
+            const card = document.createElement('div');
+            card.className = 'comp-card';
+            card.dataset.correct = String(o.ok);
+            card.innerHTML = o.html;
+            attachHoldToSelectBehavior(card, () => handleNumaAnswer(o.ok, card, trial));
+            compArea.appendChild(card);
+        });
+    }
+
+    setTimeout(() => { blockClicks = false; }, (state && state.settings && state.settings.latency) || 350);
+}
+
+function handleNumaAnswer(isCorrect, el, trialObj) {
+    if (blockClicks) return;
+    const cat = getCurrentStatCat();
+    if (!session.stats[cat]) session.stats[cat] = { indep: 0, dica: 0, erro: 0, nr: 0, total: 1 };
+    const elapsedSec = Number(((Date.now() - trialStartTime) / 1000).toFixed(2));
+    const itemKey = (trialObj && trialObj.target !== undefined && typeof trialObj.target !== 'object')
+        ? String(trialObj.target)
+        : (trialObj && trialObj.target && trialObj.target.label ? trialObj.target.label : session.phase);
+
+    /* MODO EXTINÇÃO (Sidman Bloco IV): zero feedback diferencial */
+    if (session.isExtinctionTest) {
+        blockClicks = true;
+        playSound('click');
+        session.latencies.push(elapsedSec);
+        if (isCorrect) session.stats[cat].indep++;
+        else session.stats[cat].erro++;
+        session.itemsLog.push({
+            item: itemKey,
+            relation: trialObj.relation || 'PROBE',
+            cycle: session.currentCycle,
+            outcome: isCorrect ? 'I' : 'N',
+            latencySec: elapsedSec,
+            isProbe: true
+        });
+        advanceTrial();
+        return;
+    }
+
+    if (isCorrect) {
+        blockClicks = true;
+        playSound('win');
+        if (el) el.classList.add('feedback-success');
+        session.latencies.push(elapsedSec);
+        const outcome = session.attemptsOnCurrent === 0 ? 'I' : 'D';
+        if (outcome === 'I') session.stats[cat].indep++;
+        else session.stats[cat].dica++;
+        session.itemsLog.push({
+            item: itemKey,
+            relation: trialObj.relation || 'TRAIN',
+            cycle: session.currentCycle,
+            outcome,
+            latencySec: elapsedSec,
+            isProbe: false
+        });
+        advanceTrial();
+    } else {
+        session.attemptsOnCurrent++;
+        playSound('click');
+        if (el) {
+            el.classList.add('feedback-error');
+            setTimeout(() => el.classList.remove('feedback-error'), 380);
+        }
+        if (state.settings.errorless) {
+            document.querySelectorAll('#comparisons-area .comp-card').forEach(c => {
+                if (c.dataset.correct === 'true') c.classList.add('errorless-prompt');
+                else c.style.opacity = '0.28';
+            });
+        }
+        if (session.attemptsOnCurrent >= 2) {
+            blockClicks = true;
+            session.stats[cat].erro++;
+            session.itemsLog.push({
+                item: itemKey,
+                relation: trialObj.relation || 'TRAIN',
+                cycle: session.currentCycle,
+                outcome: 'N',
+                latencySec: elapsedSec,
+                isProbe: false
+            });
+            advanceTrial();
+        }
+    }
+}
+
+function startNumaModule(modId) {
+    const mod = getModuleDescriptorById(modId);
+    if (!mod || !ensureSessionTimerStarted()) return;
+
+    const plan = buildNumaTrialsForModule(mod);
+    if (!plan) {
+        customAlert('Em Construção (Ciclo 3/4)', `O módulo ${mod.code} — ${mod.title} será ativado no próximo ciclo (Layouts L6/L7).`);
+        return;
+    }
+
+    const firstCycle = plan.cycles[0];
+    const statsObj = {
+        c0: { indep: 0, dica: 0, erro: 0, nr: 0, total: 0 },
+        c1: { indep: 0, dica: 0, erro: 0, nr: 0, total: (plan.byCycle[1] || []).length },
+        c2: { indep: 0, dica: 0, erro: 0, nr: 0, total: (plan.byCycle[2] || []).length },
+        c3: { indep: 0, dica: 0, erro: 0, nr: 0, total: (plan.byCycle[3] || []).length },
+        c4: { indep: 0, dica: 0, erro: 0, nr: 0, total: 0 },
+        c5: { indep: 0, dica: 0, erro: 0, nr: 0, total: 0 },
+        c6: { indep: 0, dica: 0, erro: 0, nr: 0, total: 0 }
+    };
+
+    undoSnapshot = null;
+    session = {
+        phase: modId,
+        eidosMod: mod,
+        numaData: plan,
+        isExtinctionTest: !!(plan.isExtinction || mod.isExtinctionTest),
+        isProbeMode: !!(plan.isExtinction || mod.isExtinctionTest),
+        activeVar: 1,
+        activeCycles: plan.cycles,
+        currentCycleIdx: 0,
+        currentCycle: firstCycle,
+        trials: [...(plan.byCycle[firstCycle] || [])],
+        currentTrialIdx: 0,
+        attemptsOnCurrent: 0,
+        isRepeating: false,
+        latencies: [],
+        itemsLog: [],
+        stats: statsObj
+    };
+
+    openGame();
+    renderNumaTrial();
+}
+
+/* Hooks unificados para Play, Render, Ciclo e Matriz de Equivalência Numérica */
+(function installNumaCoreHooks() {
+    const origPlay = (typeof triggerCardPlay === 'function') ? triggerCardPlay : null;
+    triggerCardPlay = function (id, isEidos, forceDirectPlay = false) {
+        if (String(id).startsWith('CUST_') && typeof startCustomStudioModule === 'function') {
+            return startCustomStudioModule(id);
+        }
+        if (getEffectiveEidosModules().some(m => m.id === id)) {
+            playSound('click');
+            startNumaModule(id);
+            return;
+        }
+        if (origPlay) return origPlay(id, isEidos, forceDirectPlay);
+    };
+
+    const origRenderTrial = (typeof renderTrial === 'function') ? renderTrial : null;
+    renderTrial = function (restoredOpts = null) {
+        if (session && session.numaData) {
+            renderNumaTrial();
+            return;
+        }
+        if (origRenderTrial) return origRenderTrial(restoredOpts);
+    };
+
+    const origFinishCycle = (typeof finishCycle === 'function') ? finishCycle : null;
+    finishCycle = function () {
+        if (session && session.numaData) {
+            session.currentTrialIdx = 0;
+            session.currentCycleIdx++;
+            if (session.currentCycleIdx >= session.activeCycles.length) {
+                checkBlockMastery();
+                return;
+            }
+            session.currentCycle = session.activeCycles[session.currentCycleIdx];
+            session.trials = [...(session.numaData.byCycle[session.currentCycle] || [])];
+            renderNumaTrial();
+            return;
+        }
+        if (origFinishCycle) return origFinishCycle();
+    };
+})();
+
+/* 26.6 Telemetria Aba 2: Matriz de Equivalência Numérica (0 a 20 por Relação) */
+renderTelemetryLexicalView = function () {
+    const countEl = document.getElementById('tel-lex-count');
+    const gridEl = document.getElementById('tel-lexical-grid');
+    if (!gridEl) return;
+
+    const relKeys = ['B-B', 'A-B', 'A-C', 'C-C*', 'B-C', 'C-B', 'B-D', 'C-D', '1:1'];
+    const numMap = new Map();
+
+    (state.log || []).forEach(entry => {
+        (entry.itemsLog || []).forEach(rec => {
+            const n = parseInt(rec.item, 10);
+            if (isNaN(n) || n < 0 || n > 100) return;
+            if (!numMap.has(n)) numMap.set(n, { num: n, rels: {} });
+            const bucket = numMap.get(n);
+            const rel = rec.relation || 'GERAL';
+            if (!bucket.rels[rel]) bucket.rels[rel] = { i: 0, t: 0 };
+            bucket.rels[rel].t++;
+            if (rec.outcome === 'I') bucket.rels[rel].i++;
+        });
+    });
+
+    const list = Array.from(numMap.values()).sort((a, b) => a.num - b.num);
+    if (countEl) countEl.innerText = `${list.length} número(s) na matriz de equivalência`;
+
+    if (list.length === 0) {
+        gridEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:42px 16px; color:var(--text-light); font-weight:800;">Aplique os módulos M1 ou M2 para preencher a Matriz de Equivalência Numérica.</div>`;
+        return;
+    }
+
+    gridEl.innerHTML = '';
+    list.forEach(item => {
+        const chipsHTML = relKeys.map(rk => {
+            const st = item.rels[rk];
+            if (!st || st.t === 0) return `<span class="numa-rel-chip">${rk}</span>`;
+            const pct = Math.round((st.i / st.t) * 100);
+            const cls = pct >= 90 ? 'rel-ok' : 'rel-prog';
+            return `<span class="numa-rel-chip ${cls}" title="${st.i}/${st.t} (${pct}%)">${rk} ${pct}%</span>`;
+        }).join('');
+
+        const card = document.createElement('div');
+        card.className = 'numa-matrix-card';
+        card.innerHTML = `
+            <div class="numa-matrix-header">
+                <strong class="numa-matrix-num">${item.num}</strong>
+                <span class="meta-chip">${(NUMA_NUMBER_WORDS[item.num] || String(item.num))}</span>
+            </div>
+            <div class="numa-rel-chips">${chipsHTML}</div>
+        `;
+        gridEl.appendChild(card);
+    });
+};
