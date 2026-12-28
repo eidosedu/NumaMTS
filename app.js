@@ -22479,3 +22479,447 @@ function renderNumaGridAlgorithmTrial(trial, modelArea, compArea, badge) {
         renderNumaTrial._c4Hooked = true;
     }
 })();
+
+/* ============================================================================
+   29. NUMAMTS CICLO 5 (v1.0.0) — ESTÚDIO A4 MATEMÁTICO & PROGRESSÃO POR PREREQS
+   PROTOCOLO DE MESA • REGISTRO DTT • GRADE D/U • RETA NUMÉRICA • CARTÕES RECORTE
+   ============================================================================ */
+
+/* 29.1 Desbloqueio Automático por Pré-Requisitos (NUMA_MODULES) */
+unlockNextInSequence = function (completedModId) {
+    if (!state || !Array.isArray(state.unlocked)) return;
+    const mods = getEffectiveEidosModules();
+    const curIdx = mods.findIndex(m => m.id === completedModId);
+
+    // 1. Libera todos os módulos cujos pré-requisitos já foram consolidados
+    mods.forEach(m => {
+        if (state.unlocked.includes(m.id)) return;
+        const reqs = Array.isArray(m.prereqs) ? m.prereqs : [];
+        if (reqs.length > 0 && reqs.every(rId => rId === completedModId || isModuleMasteredStatus(getModuleProgress(rId).status))) {
+            state.unlocked.push(m.id);
+        }
+    });
+
+    // 2. Fallback: se nenhum novo módulo abriu por prereq, libera o próximo da lista
+    if (curIdx >= 0 && curIdx < mods.length - 1) {
+        const nextMod = mods[curIdx + 1];
+        if (nextMod && !state.unlocked.includes(nextMod.id)) {
+            state.unlocked.push(nextMod.id);
+        }
+    }
+};
+
+/* 29.2 Inicialização e Cascata do Estúdio A4 Matemático */
+const numaPrintExcludedCards = new Set();
+
+initPrintStudioCascades = function () {
+    if (typeof ensureDetailedReinforcementControlsInSidebar === 'function') {
+        ensureDetailedReinforcementControlsInSidebar();
+    }
+    const catSel = document.getElementById('pk-cat-select');
+    if (!catSel) return;
+    const validAxes = getEffectiveFunctionalAxes().map(a => a.id);
+    if (!validAxes.includes(catSel.value)) {
+        catSel.value = validAxes[0] || 'EIXO_FUNDACAO';
+    }
+    onPrintStudioCategoryChange();
+};
+
+onPrintStudioCategoryChange = function () {
+    const catSel = document.getElementById('pk-cat-select');
+    const modSel = document.getElementById('pk-mod-select');
+    if (!catSel || !modSel) return;
+
+    const list = getModulesListForAxis(catSel.value);
+    modSel.innerHTML = '';
+    if (list.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.innerText = 'Nenhum módulo neste eixo';
+        modSel.appendChild(opt);
+    } else {
+        list.forEach(item => {
+            const opt = document.createElement('option');
+            opt.value = item.id;
+            opt.innerText = item.label;
+            modSel.appendChild(opt);
+        });
+    }
+    onPrintStudioModuleChange();
+};
+
+onPrintStudioModuleChange = function () {
+    const modSel = document.getElementById('pk-mod-select');
+    const varSel = document.getElementById('pk-var-select');
+    if (!modSel || !varSel) return;
+
+    numaPrintExcludedCards.clear();
+    varSel.innerHTML = `
+        <option value="1">Faixa 1 (Base)</option>
+        <option value="2">Faixa 2 (Expansão)</option>
+    `;
+    renderLivePrintStudioPreview();
+};
+
+removeCardFromPrintPreview = function (cardKey) {
+    playSound('click');
+    numaPrintExcludedCards.add(cardKey);
+    renderLivePrintStudioPreview();
+};
+
+/* 29.3 Gerador de Blueprints A4 por Módulo Matemático (M0 a M7) */
+function getNumaPrintBlueprint(mod, faixa = 1) {
+    const id = mod.id;
+    const cards = [];
+    const formulas = [];
+    let boardType = 'WORKBOARD'; // 'WORKBOARD' | 'GRID_DU' | 'NUMBER_LINE'
+    let concrete3DNote = '';
+    let stimuliList = [];
+
+    const pushCard = (key, label, html, sizeClass = '') => {
+        if (!numaPrintExcludedCards.has(key)) {
+            cards.push({ key, label, html, sizeClass });
+        }
+    };
+
+    const numRange = faixa === 2 ? [6, 7, 8, 9, 10] : [1, 2, 3, 4, 5];
+
+    if (id.startsWith('M0_')) {
+        formulas.push(
+            { formula: 'B → B', proc: 'Apresentar cartão/objeto modelo na mesa e solicitar emparelhamento por identidade ou atributo.' },
+            { formula: 'A → B / 1:1', proc: 'Fornecer instrução verbal curta ("Mostre o grande", "Coloque um em cada espaço") sem nomear números.' }
+        );
+        concrete3DNote = 'Recomendação de Mesa (3D): Sempre que possível, inicie M0.1–M0.4 com objetos concretos reais (blocos lógicos, copos, tampinhas, caixa de ovos para correspondência 1:1) antes de migrar para os cartões 2D.';
+        NUMA_SHAPES_2D.forEach((sh, i) => {
+            stimuliList.push(sh.label);
+            pushCard(`m0_sh_${i}`, sh.label, buildShapeSVG(sh.id, NUMA_COLORS[i % NUMA_COLORS.length].hex, 72));
+        });
+        [1, 3, 6].forEach(q => {
+            stimuliList.push(`Conjunto (${q})`);
+            pushCard(`m0_pq_${q}`, `Qtd ${q}`, buildProceduralSetHTML(q, 'Ca'));
+        });
+    } else if (id.startsWith('M1_')) {
+        const isExt = !!mod.isExtinctionTest;
+        formulas.push(
+            { formula: 'A → B / A → C', proc: isExt ? 'SONDA EM EXTINÇÃO: apresentar sem feedback diferencial (nem elogio, nem correção).' : 'Ditar o número e solicitar seleção do numeral (B) ou conjunto (C) entre 3 alternativas.' },
+            { formula: 'B ↔ C (C*)', proc: isExt ? 'Testar emergência de Transitividade e Simetria (B→C e C→B) com conjuntos variados C*.' : 'Emparelhar conjuntos variados (Ca–Ce) ou nomear oralmente fora de ordem (B→D / C→D).' }
+        );
+        concrete3DNote = 'Recomendação de Mesa (Mando e Contagem 1:1): Para M1.2 (Mando), utilize reforçadores naturais fracionáveis ("Quero 2 biscoitos") e objetos deslocáveis da esquerda para a direita na mesa.';
+        numRange.forEach(n => {
+            stimuliList.push(`${n} (${NUMA_NUMBER_WORDS[n] || n})`);
+            pushCard(`m1_num_${n}`, `Numeral ${n}`, `<span style="font-size:3rem;">${n}</span>`);
+            pushCard(`m1_set_${n}`, `Conjunto ${n} (C*)`, buildProceduralSetHTML(n, 'Ce'));
+        });
+    } else if (id.startsWith('M2_')) {
+        boardType = (id === 'M2_4') ? 'NUMBER_LINE' : 'GRID_DU';
+        formulas.push(
+            { formula: 'Base 10 → [D][U]', proc: 'Agrupar 10 unidades formando 1 barra de dezena e associar ao numeral de 2 dígitos.' },
+            { formula: 'Reta / Ordem', proc: 'Posicionar numerais em ordem crescente/decrescente e identificar antecessor/sucessor.' }
+        );
+        const nums = faixa === 2 ? [24, 37, 45, 58, 63] : [11, 13, 15, 18, 20];
+        nums.forEach(n => {
+            stimuliList.push(String(n));
+            pushCard(`m2_num_${n}`, `Numeral ${n}`, `<span style="font-size:2.8rem;">${n}</span>`);
+            pushCard(`m2_b10_${n}`, `Base 10 (${n})`, buildBase10HTML(n));
+        });
+    } else if (id.startsWith('M3_') || id.startsWith('M4_')) {
+        if (id === 'M4_2' || id === 'M4_3') boardType = 'NUMBER_LINE';
+        formulas.push(
+            { formula: 'C → E (Operação)', proc: 'Manipular fichas concretas nos pratos (juntar, retirar, repartir 1:1) antes de registrar a sentença numérica.' },
+            { formula: 'Sinais (+, -, =)', proc: 'Equilibrar os dois lados do sinal "=" em posições variadas (ex.: 5 = 2 + 3).' }
+        );
+        ['+', '-', '='].forEach(sig => {
+            stimuliList.push(`Sinal ${sig}`);
+            pushCard(`m4_sig_${sig}`, `Sinal ${sig}`, `<span style="font-size:3.2rem; color:#0284C7;">${sig}</span>`);
+        });
+        [1, 2, 3, 4, 5, 6].forEach(n => {
+            stimuliList.push(String(n));
+            pushCard(`m4_n_${n}`, `Cartão ${n}`, `<span style="font-size:2.8rem;">${n}</span>`);
+        });
+    } else if (id.startsWith('M5_')) {
+        formulas.push(
+            { formula: 'A → B (Espaço/Forma)', proc: 'Solicitar posicionamento do objeto ou identificação de forma 2D/sólido 3D sob rotações variadas.' },
+            { formula: 'B → E (Composição)', proc: 'Combinar peças geométricas recortadas sobre o contorno-modelo ou traçar sobre guia.' }
+        );
+        concrete3DNote = 'Recomendação de Mesa (Sólidos 3D): Para M5.2 (Esfera, Cubo, Cilindro, Cone), utilize objetos físicos reais (bola, dado, lata, chapéu) para testar propriedades táteis ("Qual rola?", "Qual tem pontas?").';
+        [...NUMA_SHAPES_2D, ...NUMA_SOLIDS_3D].forEach((sh, i) => {
+            stimuliList.push(sh.label);
+            pushCard(`m5_s_${sh.id}`, sh.label, buildShapeSVG(sh.id, NUMA_COLORS[i % NUMA_COLORS.length].hex, 72));
+        });
+    } else if (id === 'M6_3') {
+        formulas.push(
+            { formula: 'A → B / B → D (R$)', proc: 'Identificar e nomear moedas e cédulas do Real Brasileiro (R$ 1, 2, 5, 10, 20, 50).' },
+            { formula: 'Equivalência (Lojinha)', proc: 'Compor valores exatos (ex.: 2x R$ 1 = R$ 2; R$ 5 + R$ 2 = R$ 7) em simulação de compra.' }
+        );
+        [1, 1, 2, 2, 5, 5, 10, 20, 50].forEach((val, idx) => {
+            stimuliList.push(`R$ ${val}`);
+            pushCard(`m6_brl_${val}_${idx}`, `Real R$ ${val}`, buildMoneyBRLHTML(val));
+        });
+    } else if (id.startsWith('M6_')) {
+        formulas.push(
+            { formula: 'A → B (Medidas/Tempo)', proc: 'Comparar pares contrastantes de grandezas, ordenar barras por altura e sequenciar rotina temporal.' }
+        );
+        concrete3DNote = 'Recomendação de Mesa (Medição Física): Para M6.1, complemente com clipes/palmos, régua física alinhada no 0 (margem 0,5 cm) e balança simples de pratos.';
+        [3, 6, 9, 12].forEach(h => {
+            stimuliList.push(`${h} horas`);
+            pushCard(`m6_clk_${h}`, `${h}h`, buildAnalogClockSVG(h));
+        });
+        ['COMPRIDO', 'CURTO', 'CHEIO', 'VAZIO'].forEach(v => {
+            const k = (v === 'COMPRIDO' || v === 'CURTO') ? 'COMPRIMENTO' : 'CAPACIDADE';
+            stimuliList.push(v);
+            pushCard(`m6_m_${v}`, v, buildMeasureVisualSVG(k, v));
+        });
+    } else {
+        /* M7 — Pré-Algoritmos, Grafia 0–9 e Grade D/U */
+        boardType = 'GRID_DU';
+        formulas.push(
+            { formula: 'SD Único → Cadeia', proc: 'Apresentar a operação horizontal e solicitar: 1) Armar em D/U; 2) Somar Unidades; 3) Subir reserva se ≥ 10; 4) Somar Dezenas; 5) Conferir.' }
+        );
+        concrete3DNote = 'Recomendação de Mesa (Grafia 0–9): Utilize a Página 3 (Folha Quadriculada D/U) com lápis grafite para treinar orientação dos algarismos sem espelhamento e alinhamento vertical.';
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].forEach(d => {
+            stimuliList.push(String(d));
+            pushCard(`m7_d_${d}`, `Algarismo ${d}`, `<span style="font-size:3.2rem; border-bottom:2px dashed #94A3B8; padding:0 12px;">${d}</span>`);
+        });
+    }
+
+    return { formulas, stimuliList: [...new Set(stimuliList)], concrete3DNote, boardType, cards };
+}
+
+/* 29.4 Renderizador Principal do Estúdio A4 Matemático */
+renderLivePrintStudioPreview = function () {
+    const printRoot = document.getElementById('print-root');
+    const modSel = document.getElementById('pk-mod-select');
+    const varSel = document.getElementById('pk-var-select');
+    if (!printRoot || !modSel) return;
+
+    printRoot.innerHTML = '';
+    const mod = getModuleDescriptorById(modSel.value);
+    if (!mod) {
+        printRoot.innerHTML = `<div style="color:#E2E8F0; font-weight:800; padding:60px 20px; text-align:center;">Selecione um módulo matemático na barra lateral para gerar o material A4.</div>`;
+        return;
+    }
+
+    const faixa = parseInt(varSel ? varSel.value : '1', 10) || 1;
+    const showProto = document.getElementById('pk-page-proto')?.checked !== false;
+    const showSheet = document.getElementById('pk-page-sheet')?.checked !== false;
+    const showBoard = document.getElementById('pk-page-board')?.checked !== false;
+    const showCards = document.getElementById('pk-page-cards')?.checked !== false;
+
+    const customSD = (document.getElementById('pk-custom-sd')?.value || '').trim();
+    const waitSec = parseInt(document.getElementById('pk-wait-sec')?.value, 10) || 5;
+    const reinfSocial = (document.getElementById('pk-reinf-social-input')?.value || "Elogio social descritivo ('Muito bem!')").trim();
+    const reinfInterm = (document.getElementById('pk-reinf-interm-input')?.value || 'VR-3 (1 ficha a cada 3 acertos)').trim();
+    const studentName = getActiveFirstName();
+    const bp = getNumaPrintBlueprint(mod, faixa);
+
+    /* PÁGINA 1: PROTOCOLO DE MESA */
+    if (showProto) {
+        const p1 = document.createElement('div');
+        p1.className = 'a4-sheet';
+        p1.innerHTML = `
+            <div>
+                <div class="doc-header">
+                    <div>
+                        <span style="font-size:0.72rem; font-weight:900; color:#475569; text-transform:uppercase;">NumaMTS • Protocolo de Intervenção em Mesa</span>
+                        <h2 contenteditable="true" style="font-size:1.32rem; font-weight:900; color:#0F172A; margin-top:2px;">${mod.code || 'MAT'} — ${mod.title} (Faixa ${faixa})</h2>
+                    </div>
+                    <div style="text-align:right; font-size:0.8rem; font-weight:800;">
+                        <div>Aluno(a): <strong>${studentName}</strong></div>
+                        <div>Critério: ${mod.crit || state.settings.crit}% (${mod.consecDays || 3} sessões)${mod.isExtinctionTest ? ' • EXTINÇÃO' : ''}</div>
+                    </div>
+                </div>
+
+                <div class="doc-legend-strip">
+                    <span><strong>A:</strong> Número Ditado</span>
+                    <span><strong>B:</strong> Numeral Impresso</span>
+                    <span><strong>C / C*:</strong> Conjunto / Variado</span>
+                    <span><strong>D:</strong> Tato / Contagem Oral</span>
+                    <span><strong>E:</strong> Construção / Grafia</span>
+                </div>
+
+                ${bp.concrete3DNote ? `<div class="a4-tabletop-3d-box" contenteditable="true">${bp.concrete3DNote}</div>` : ''}
+
+                <table class="doc-table">
+                    <thead>
+                        <tr><th style="width:74px; text-align:center;">Etapa</th><th style="width:140px; text-align:center;">Relação (SD → R)</th><th>Procedimento na Mesa</th></tr>
+                    </thead>
+                    <tbody>
+                        ${bp.formulas.map((f, i) => `
+                            <tr>
+                                <td style="text-align:center; font-weight:900;">Etapa ${i + 1}</td>
+                                <td style="text-align:center; font-weight:900;">${f.formula}</td>
+                                <td contenteditable="true">${customSD || f.proc}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+
+                <div class="doc-panel" style="margin-bottom:12px;">
+                    <h4>Parâmetros e Esquema de Reforçamento</h4>
+                    <div class="print-chk-line"><span class="print-square filled"></span><span contenteditable="true">Latência máxima: ${waitSec}s • Aprendizagem sem erros (esmaecimento de dicas)</span></div>
+                    <div class="print-chk-line"><span class="print-square filled"></span><span contenteditable="true"><strong>Contínuo:</strong> ${mod.isExtinctionTest ? 'NENHUM (Teste em Extinção — sem feedback diferencial)' : reinfSocial}</span></div>
+                    <div class="print-chk-line" style="margin-bottom:0;"><span class="print-square filled"></span><span contenteditable="true"><strong>Intermitente:</strong> ${reinfInterm}</span></div>
+                </div>
+
+                <div class="doc-panel">
+                    <h4>Estímulos-Alvo (Faixa ${faixa})</h4>
+                    <div contenteditable="true" style="font-size:0.86rem; font-weight:800; line-height:1.5;">${bp.stimuliList.join('  •  ')}</div>
+                </div>
+            </div>
+            <div style="border-top:1.5px solid #0F172A; padding-top:6px; display:flex; justify-content:space-between; font-size:0.7rem; font-weight:800; color:#334155;">
+                <span>NumaMTS • Material Concreto</span>
+                <span>Aluno: ${studentName} • ${mod.code || mod.id} • Página 1: Protocolo</span>
+            </div>
+        `;
+        printRoot.appendChild(p1);
+    }
+
+    /* PÁGINA 2: FOLHA DE REGISTRO DTT (10 TENTATIVAS) */
+    if (showSheet) {
+        const p2 = document.createElement('div');
+        p2.className = 'a4-sheet';
+        const rows = Array.from({ length: 10 }, (_, i) => {
+            const alvo = bp.stimuliList[i % Math.max(1, bp.stimuliList.length)] || '';
+            return `<tr>
+                <td style="width:40px; font-weight:900;">${String(i + 1).padStart(2, '0')}</td>
+                <td contenteditable="true" style="font-weight:900; width:165px;">${alvo}</td>
+                <td style="width:155px;"><span class="print-square"></span> I &nbsp; <span class="print-square"></span> D &nbsp; <span class="print-square"></span> N</td>
+                <td style="width:120px;"></td>
+                <td></td>
+            </tr>`;
+        }).join('');
+
+        p2.innerHTML = `
+            <div>
+                <div class="doc-header">
+                    <div>
+                        <span style="font-size:0.72rem; font-weight:900; color:#475569; text-transform:uppercase;">Folha de Registro DTT em Mesa</span>
+                        <h2 contenteditable="true" style="font-size:1.28rem; font-weight:900;">${mod.code || 'MAT'} — ${mod.title}</h2>
+                    </div>
+                    <div style="text-align:right; font-size:0.8rem; font-weight:800;">
+                        <div>Aluno(a): <strong>${studentName}</strong></div>
+                        <div>Data: ____/____/202___</div>
+                    </div>
+                </div>
+                <table class="doc-table doc-datasheet-table">
+                    <thead><tr><th>#</th><th>Alvo / Demanda</th><th>Resposta (I / D / N)</th><th>Dica / Latência</th><th>Observações</th></tr></thead>
+                    <tbody>${rows}</tbody>
+                </table>
+            </div>
+            <div style="border-top:1.5px solid #0F172A; padding-top:6px; display:flex; justify-content:space-between; font-size:0.7rem; font-weight:800; color:#334155;">
+                <span>NumaMTS • Folha de Registro</span>
+                <span>Aluno: ${studentName} • ${mod.code || mod.id} • Página 2: Registro</span>
+            </div>
+        `;
+        printRoot.appendChild(p2);
+    }
+
+    /* PÁGINA 3: FOLHA QUADRICULADA D/U, RETA NUMÉRICA OU PRANCHA MTS */
+    if (showBoard) {
+        const p3 = document.createElement('div');
+        p3.className = 'a4-sheet';
+        let bodyHTML = '';
+        let pageLabel = 'Prancha de Trabalho';
+
+        if (bp.boardType === 'GRID_DU') {
+            pageLabel = 'Grade D/U & Quadriculado';
+            const duCards = Array.from({ length: 6 }, () => `
+                <div class="a4-du-card">
+                    <div></div><div class="a4-du-hdr is-d">D</div><div class="a4-du-hdr is-u">U</div>
+                    <div></div><div class="a4-du-carry"></div><div></div>
+                    <div></div><div class="a4-du-box"></div><div class="a4-du-box"></div>
+                    <strong style="font-size:1.2rem;">+</strong><div class="a4-du-box"></div><div class="a4-du-box"></div>
+                    <div class="a4-du-line"></div>
+                    <div></div><div class="a4-du-box"></div><div class="a4-du-box"></div>
+                </div>
+            `).join('');
+            const gridRows = Array.from({ length: 6 }, (_, r) => `<tr>${Array.from({ length: 14 }, (__, c) => `<td>${r === 0 && c < 10 ? c : ''}</td>`).join('')}</tr>`).join('');
+            bodyHTML = `
+                <div class="a4-du-print-grid">${duCards}</div>
+                <h4 style="font-size:0.78rem; font-weight:900; text-transform:uppercase; margin-top:8mm; color:#334155;">Treino de Grafia e Alinhamento em Grade (1 algarismo por quadrículo)</h4>
+                <table class="a4-math-grid-table"><tbody>${gridRows}</tbody></table>
+            `;
+        } else if (bp.boardType === 'NUMBER_LINE') {
+            pageLabel = 'Retas Numéricas (0–10 e 0–20)';
+            const mkLine = (from, to) => `<div class="a4-numberline-strip">${Array.from({ length: to - from + 1 }, (_, i) => `<span class="a4-nl-tick">${from + i}</span>`).join('')}</div>`;
+            bodyHTML = `
+                <div style="margin-top:8mm;">
+                    <h4 style="font-size:0.82rem; font-weight:900; margin-bottom:3mm;">Reta Numérica (0 a 10)</h4>
+                    ${mkLine(0, 10)}
+                    <h4 style="font-size:0.82rem; font-weight:900; margin-bottom:3mm;">Reta Numérica (10 a 20)</h4>
+                    ${mkLine(10, 20)}
+                    <h4 style="font-size:0.82rem; font-weight:900; margin-bottom:3mm;">Reta em Branco (Preenchimento / Saltos)</h4>
+                    <div class="a4-numberline-strip">${Array.from({ length: 11 }, () => `<span class="a4-nl-tick"></span>`).join('')}</div>
+                </div>
+            `;
+        } else {
+            bodyHTML = `
+                <div style="margin-top:8mm;">
+                    <span style="font-size:0.8rem; font-weight:900; text-transform:uppercase; display:block; margin-bottom:3mm; text-align:center;">Zona do Estímulo Modelo</span>
+                    <div class="workboard-model-zone"><span style="font-size:0.85rem; font-weight:900; color:#64748B; text-transform:uppercase;">Posicione o Modelo Aqui</span></div>
+                    <span style="font-size:0.8rem; font-weight:900; text-transform:uppercase; display:block; margin-bottom:3mm; text-align:center;">Zona das Comparações</span>
+                    <div class="workboard-comp-grid" style="grid-template-columns: repeat(3, 1fr);">
+                        <div class="workboard-comp-zone"><span style="font-size:0.78rem; font-weight:900; color:#64748B;">Comparação 1</span></div>
+                        <div class="workboard-comp-zone"><span style="font-size:0.78rem; font-weight:900; color:#64748B;">Comparação 2</span></div>
+                        <div class="workboard-comp-zone"><span style="font-size:0.78rem; font-weight:900; color:#64748B;">Comparação 3</span></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        p3.innerHTML = `
+            <div>
+                <div class="doc-header">
+                    <div>
+                        <span style="font-size:0.72rem; font-weight:900; color:#475569; text-transform:uppercase;">${pageLabel}</span>
+                        <h2 contenteditable="true" style="font-size:1.25rem; font-weight:900;">${mod.code || 'MAT'} — ${mod.title}</h2>
+                    </div>
+                    <span style="font-size:0.75rem; font-weight:800; color:#475569;">Base para Plastificação / Lápis</span>
+                </div>
+                ${bodyHTML}
+            </div>
+            <div style="border-top:1.5px solid #0F172A; padding-top:6px; display:flex; justify-content:space-between; font-size:0.7rem; font-weight:800; color:#334155;">
+                <span>NumaMTS • ${pageLabel}</span>
+                <span>Aluno: ${studentName} • ${mod.code || mod.id} • Página 3</span>
+            </div>
+        `;
+        printRoot.appendChild(p3);
+    }
+
+    /* PÁGINA 4+: CARTÕES DE RECORTE PROCEDURAIS (9 POR FOLHA A4) */
+    if (showCards && bp.cards.length > 0) {
+        const buckets = [];
+        for (let i = 0; i < bp.cards.length; i += 9) {
+            buckets.push(bp.cards.slice(i, i + 9));
+        }
+        buckets.forEach((bucket, bIdx) => {
+            const sheet = document.createElement('div');
+            sheet.className = 'a4-sheet';
+            sheet.innerHTML = `
+                <div>
+                    <div class="doc-header">
+                        <div>
+                            <span style="font-size:0.72rem; font-weight:900; color:#475569; text-transform:uppercase;">Cartões de Estímulos Matemáticos</span>
+                            <h2 contenteditable="true" style="font-size:1.2rem; font-weight:900;">${mod.code || 'MAT'} — ${mod.title} (Faixa ${faixa})</h2>
+                        </div>
+                        <span style="font-size:0.75rem; font-weight:800; color:#475569;">Folha ${bIdx + 1}/${buckets.length}</span>
+                    </div>
+                    <div class="cutout-cards-flex" style="margin-top:4mm;">
+                        ${bucket.map(c => `
+                            <div class="cutout-card ${c.sizeClass}">
+                                <button type="button" class="card-remove-preview-btn" title="Remover este cartão" onclick="removeCardFromPrintPreview('${c.key}')">×</button>
+                                <div class="cutout-card-main">${c.html}</div>
+                                <div class="cutout-card-footer">${mod.code || mod.id} • ${c.label}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+                <div style="border-top:1.5px solid #0F172A; padding-top:6px; display:flex; justify-content:space-between; font-size:0.7rem; font-weight:800; color:#334155;">
+                    <span>NumaMTS • Cartões para Plastificação</span>
+                    <span>Aluno: ${studentName} • ${mod.code || mod.id}</span>
+                </div>
+            `;
+            printRoot.appendChild(sheet);
+        });
+    }
+};
