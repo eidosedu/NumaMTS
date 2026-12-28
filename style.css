@@ -6233,3 +6233,342 @@ body.high-contrast-mode .model-card.feedback-error {
 .numa-font-b { font-family: Georgia, 'Times New Roman', serif; }
 .numa-font-c { font-family: 'Courier New', monospace; }
 .numa-font-d { font-family: 'MamaeQueNosFaz', cursive; font-size: 1.2em; }
+
+/* ============================================================================
+   20. NUMAMTS CICLO 3 — RETA L6, PADRÕES, BALANÇA, PARTILHA, ESPAÇO E REAL
+   ============================================================================ */
+
+/* Layout L6 — Reta Numérica Interativa */
+.l6-line-shell {
+    width: 100%;
+    max-width: 880px;
+    background: #FFFFFF;
+    border: 2px solid var(--border);
+    border-radius: 22px;
+    padding: 20px 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    box-shadow: var(--shadow-card);
+}
+
+.l6-track {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+    padding: 18px 6px 8px 6px;
+    overflow-x: auto;
+    gap: 6px;
+}
+
+.l6-track::before {
+    content: '';
+    position: absolute;
+    left: 18px;
+    right: 18px;
+    top: 38px;
+    height: 4px;
+    background: #CBD5E1;
+    border-radius: 999px;
+    z-index: 0;
+}
+
+.l6-tick-btn {
+    position: relative;
+    z-index: 2;
+    min-width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 2.5px solid var(--border);
+    border-bottom: 4px solid #94A3B8;
+    background: #FFFFFF;
+    color: var(--text);
+    font-size: 1.05rem;
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.12s ease, background 0.14s ease, border-color 0.14s ease;
+}
+
+.l6-tick-btn:active { transform: translateY(2px); }
+
+.l6-tick-btn.l6-anchor {
+    background: #FEF3C7;
+    border-color: var(--warning-dark);
+    color: #92400E;
+}
+
+.l6-tick-btn.l6-visited {
+    background: var(--primary-light);
+    border-color: var(--primary);
+    color: var(--primary-dark);
+}
+
+.l6-tick-btn.l6-current {
+    background: var(--primary);
+    border-color: var(--primary-dark);
+    color: #FFFFFF;
+    transform: scale(1.14);
+    box-shadow: 0 4px 12px rgba(28, 176, 246, 0.35);
+}
+
+/* Padrões, Lacunas e Seriação (M3 / M6) */
+.numa-seq-strip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    background: #FFFFFF;
+    border: 2px solid var(--border);
+    border-radius: 20px;
+    padding: 14px 20px;
+    box-shadow: var(--shadow-card);
+}
+
+.numa-seq-cell {
+    min-width: 58px;
+    height: 58px;
+    padding: 4px 8px;
+    border-radius: 14px;
+    background: #F8FAFC;
+    border: 2px solid var(--border-soft);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.7rem;
+    font-weight: 900;
+    color: var(--text);
+}
+
+.numa-seq-cell.is-gap {
+    border: 2.5px dashed var(--primary);
+    background: #EFF6FF;
+    color: var(--primary-dark);
+}
+
+.numa-seq-cell.is-filled {
+    border-style: solid;
+    border-color: var(--success);
+    background: var(--success-light);
+    color: #065F46;
+}
+
+/* Regra Condicional 5 Termos (M3.3) */
+.cond-rule-legend {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 6px;
+}
+
+.cond-rule-chip {
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 0.86rem;
+    font-weight: 900;
+    border: 2.5px solid;
+    background: #FFFFFF;
+}
+
+.cond-rule-chip.is-add { border-color: #2563EB; color: #1D4ED8; background: #EFF6FF; }
+.cond-rule-chip.is-sub { border-color: #EF4444; color: #B91C1C; background: #FEF2F2; }
+
+/* Parte-Todo e Partilha Equitativa (M4.1 / M4.5) */
+.numa-plates-row {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 14px;
+}
+
+.numa-plate-box {
+    background: #FFFFFF;
+    border: 2.5px solid var(--border);
+    border-bottom: 5px solid #94A3B8;
+    border-radius: 20px;
+    padding: 12px;
+    min-height: 122px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    transition: border-color 0.14s ease, background 0.14s ease, transform 0.1s ease;
+}
+
+.numa-plate-box:hover { border-color: var(--primary); background: #F0F9FF; }
+.numa-plate-box:active { transform: translateY(2px); }
+
+.numa-plate-items {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 54px;
+}
+
+/* Balança de Equivalência (M4.4) */
+.balance-stage {
+    width: 100%;
+    max-width: 620px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px 0;
+}
+
+.balance-beam-wrap {
+    width: 100%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    position: relative;
+    padding: 0 24px 12px 24px;
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    transform-origin: center bottom;
+}
+
+.balance-beam-bar {
+    position: absolute;
+    left: 28px;
+    right: 28px;
+    bottom: 6px;
+    height: 8px;
+    border-radius: 999px;
+    background: #475569;
+}
+
+.balance-pan {
+    width: 42%;
+    min-height: 78px;
+    background: #FFFFFF;
+    border: 2.5px solid #64748B;
+    border-bottom: 5px solid #334155;
+    border-radius: 16px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.75rem;
+    font-weight: 900;
+    color: var(--text);
+    position: relative;
+    z-index: 2;
+}
+
+.balance-stage.is-balanced .balance-pan {
+    border-color: var(--success);
+    border-bottom-color: var(--success-dark);
+    background: var(--success-light);
+    color: #065F46;
+}
+
+.balance-fulcrum {
+    width: 0;
+    height: 0;
+    border-left: 22px solid transparent;
+    border-right: 22px solid transparent;
+    border-bottom: 30px solid #334155;
+    margin-top: -6px;
+}
+
+/* Grade Espacial Interativa (M5.1) */
+.space-place-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 96px);
+    grid-template-rows: repeat(3, 86px);
+    gap: 8px;
+    align-items: center;
+    justify-items: center;
+}
+
+.space-zone-btn {
+    width: 100%;
+    height: 100%;
+    border-radius: 14px;
+    border: 2px dashed #94A3B8;
+    background: rgba(255, 255, 255, 0.85);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.space-zone-btn:hover { border-color: var(--primary); background: var(--primary-light); }
+
+.space-center-box {
+    width: 100%;
+    height: 100%;
+    border-radius: 14px;
+    border: 3px solid #475569;
+    background: #FEF3C7;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+}
+
+/* Barras de Seriação (M6.1) */
+.seriation-bar-btn {
+    background: #FFFFFF;
+    border: 2px solid var(--border);
+    border-bottom: 4px solid #94A3B8;
+    border-radius: 14px;
+    padding: 10px 14px;
+    min-width: 68px;
+    height: 132px;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    cursor: pointer;
+}
+
+.seriation-bar-btn.used { opacity: 0.24; pointer-events: none; }
+
+.seriation-col-fill {
+    width: 30px;
+    border-radius: 8px 8px 3px 3px;
+    background: linear-gradient(180deg, #38BDF8 0%, #0284C7 100%);
+    border: 2px solid #0369A1;
+}
+
+/* Lojinha do Real (M6.3) */
+.brl-price-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #FEF9C3;
+    border: 2px solid #CA8A04;
+    color: #713F12;
+    padding: 6px 14px;
+    border-radius: 12px;
+    font-size: 1.3rem;
+    font-weight: 900;
+}
+
+.brl-register-box {
+    width: 100%;
+    min-height: 92px;
+    background: #FFFFFF;
+    border: 2.5px dashed var(--success);
+    border-radius: 18px;
+    padding: 10px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}

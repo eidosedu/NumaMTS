@@ -20868,3 +20868,1052 @@ renderTelemetryLexicalView = function () {
         gridEl.appendChild(card);
     });
 };
+
+/* ============================================================================
+   27. NUMAMTS ENGINE — CICLO 3 (v1.0.0-ciclo3)
+   LAYOUT L6 (RETA NUMÉRICA) • M2.4 • M3 (PADRÕES/REGRA) • M4 (OPERAÇÕES/BALANÇA)
+   M5.1–M5.2 (ESPAÇO/GEOMETRIA) • M6 (MEDIDAS, SERIAÇÃO, TEMPO E REAL BRL)
+   ============================================================================ */
+
+/* 27.1 Auxiliares Visuais SVG (Espaço, Medidas e Relógio Analógico) */
+function buildSpaceMathSVG(posKey) {
+    const pos = String(posKey || 'EM_CIMA').toUpperCase();
+    let bx = 22, by = 24, bw = 24, bh = 22, fx = 34, fy = 35;
+    if (pos === 'DENTRO')   { bx = 20; by = 26; bw = 26; bh = 24; fx = 33; fy = 36; }
+    if (pos === 'FORA')     { bx = 10; by = 28; bw = 24; bh = 22; fx = 50; fy = 40; }
+    if (pos === 'EM_CIMA')  { bx = 20; by = 32; bw = 24; bh = 22; fx = 32; fy = 22; }
+    if (pos === 'EMBAIXO')  { bx = 20; by = 12; bw = 24; bh = 20; fx = 32; fy = 45; }
+    if (pos === 'PERTO')    { bx = 18; by = 28; bw = 22; bh = 22; fx = 46; fy = 39; }
+    if (pos === 'LONGE')    { bx = 6;  by = 30; bw = 18; bh = 20; fx = 55; fy = 40; }
+    if (pos === 'ESQUERDA') { bx = 34; by = 24; bw = 22; bh = 22; fx = 16; fy = 35; }
+    if (pos === 'DIREITA')  { bx = 8;  by = 24; bw = 22; bh = 22; fx = 48; fy = 35; }
+
+    const ball = `<circle cx="${fx}" cy="${fy}" r="8" fill="#EF4444" stroke="#991B1B" stroke-width="1.8"/>`;
+    return `<svg viewBox="0 0 64 64" width="84" height="84" aria-hidden="true">
+        <rect x="3" y="3" width="58" height="58" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="2"/>
+        ${pos === 'DENTRO' ? ball : ''}
+        <rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="4" fill="${pos === 'DENTRO' ? 'rgba(148,163,184,0.38)' : '#F59E0B'}" stroke="#78350F" stroke-width="2"/>
+        ${pos !== 'DENTRO' ? ball : ''}
+    </svg>`;
+}
+
+function buildMeasureVisualSVG(kind, variant) {
+    if (kind === 'COMPRIMENTO') {
+        const w = variant === 'COMPRIDO' ? 48 : 18;
+        return `<svg viewBox="0 0 64 64" width="80" height="80"><rect x="8" y="25" width="${w}" height="14" rx="4" fill="#38BDF8" stroke="#0369A1" stroke-width="2.2"/></svg>`;
+    }
+    if (kind === 'ALTURA') {
+        const h = variant === 'ALTO' ? 48 : 18;
+        return `<svg viewBox="0 0 64 64" width="80" height="80"><rect x="22" y="${56 - h}" width="20" height="${h}" rx="4" fill="#22C55E" stroke="#15803D" stroke-width="2.2"/></svg>`;
+    }
+    if (kind === 'CAPACIDADE') {
+        const fh = variant === 'CHEIO' ? 36 : 4;
+        return `<svg viewBox="0 0 64 64" width="80" height="80">
+            <rect x="18" y="12" width="28" height="42" rx="4" fill="#F8FAFC" stroke="#334155" stroke-width="2.4"/>
+            <rect x="20" y="${52 - fh}" width="24" height="${fh}" rx="2" fill="#38BDF8"/>
+        </svg>`;
+    }
+    const r = variant === 'GRANDE' ? 23 : 10;
+    return `<svg viewBox="0 0 64 64" width="80" height="80"><circle cx="32" cy="34" r="${r}" fill="#A855F7" stroke="#6B21A8" stroke-width="2.2"/></svg>`;
+}
+
+function buildAnalogClockSVG(hourVal) {
+    const h = Number(hourVal) % 12;
+    const angle = h * 30;
+    return `<svg viewBox="0 0 64 64" width="84" height="84" aria-hidden="true">
+        <circle cx="32" cy="32" r="26" fill="#FFFFFF" stroke="#0F172A" stroke-width="3"/>
+        <circle cx="32" cy="11" r="1.8" fill="#64748B"/><circle cx="53" cy="32" r="1.8" fill="#64748B"/>
+        <circle cx="32" cy="53" r="1.8" fill="#64748B"/><circle cx="11" cy="32" r="1.8" fill="#64748B"/>
+        <line x1="32" y1="32" x2="32" y2="14" stroke="#0284C7" stroke-width="2.4" stroke-linecap="round"/>
+        <line x1="32" y1="32" x2="32" y2="19" stroke="#0F172A" stroke-width="3.6" stroke-linecap="round" transform="rotate(${angle} 32 32)"/>
+        <circle cx="32" cy="32" r="3" fill="#EF4444"/>
+    </svg>`;
+}
+
+/* 27.2 Gerador de Tentativas do Ciclo 3 (M2.4, M3, M4, M5.1–5.2 e M6) */
+function buildNumaCycle3Trials(mod) {
+    const id = mod.id;
+
+    /* M2.4 — Reta Numérica, Contagem Regressiva & Ordinais */
+    if (id === 'M2_4') {
+        const lineItems = shuffleArray(NUMA_COUNTING_ITEMS).slice(0, 5);
+        return {
+            cycles: [1, 2],
+            byCycle: {
+                1: [
+                    { layout: 'L6', kind: 'L6_LINE_JUMP', min: 0, max: 10, start: 3, delta: 4, prompt: 'Comece no 3 e pule 4 casas para frente', relation: 'ORDEM' },
+                    { layout: 'L6', kind: 'L6_LINE_JUMP', min: 0, max: 10, start: 9, delta: -3, prompt: 'Contagem regressiva: comece no 9 e volte 3 casas', relation: 'REGR' },
+                    { layout: 'L6', kind: 'L6_LINE_JUMP', min: 10, max: 20, start: 12, delta: 5, prompt: 'Comece no 12 e pule 5 casas para frente', relation: 'ORDEM' },
+                    { layout: 'L6', kind: 'L6_LINE_JUMP', min: 0, max: 10, start: 7, delta: -4, prompt: 'Comece no 7 e volte 4 casas', relation: 'REGR' }
+                ],
+                2: [
+                    { layout: 'L1', kind: 'L1_ORDINAL', items: lineItems, targetIdx: 0, prompt: 'Toque no 1º (PRIMEIRO) da fila', relation: 'ORDINAL' },
+                    { layout: 'L1', kind: 'L1_ORDINAL', items: lineItems, targetIdx: 2, prompt: 'Toque no 3º (TERCEIRO) da fila', relation: 'ORDINAL' },
+                    { layout: 'L1', kind: 'L1_ORDINAL', items: lineItems, targetIdx: 4, prompt: 'Toque no ÚLTIMO da fila', relation: 'ORDINAL' }
+                ]
+            }
+        };
+    }
+
+    /* M3.1 — Extensão e Cópia de Padrões (ABAB, AABB, ABC) */
+    if (id === 'M3_1') {
+        const A = { shape: 'CIRCULO', color: '#EF4444', key: 'A' };
+        const B = { shape: 'QUADRADO', color: '#2563EB', key: 'B' };
+        const C = { shape: 'TRIANGULO', color: '#22C55E', key: 'C' };
+        return {
+            cycles: [1],
+            byCycle: {
+                1: [
+                    { layout: 'L5', kind: 'L5_PATTERN', seq: [A, B, A, B], answer: [A, B], pool: [A, B, C], prompt: 'Continue o padrão (ABAB)', relation: 'PADRAO' },
+                    { layout: 'L5', kind: 'L5_PATTERN', seq: [A, A, B, B], answer: [A, A], pool: [A, B, C], prompt: 'Continue o padrão (AABB)', relation: 'PADRAO' },
+                    { layout: 'L5', kind: 'L5_PATTERN', seq: [A, B, C, A], answer: [B, C], pool: [A, B, C], prompt: 'Continue o padrão (ABC)', relation: 'PADRAO' }
+                ]
+            }
+        };
+    }
+
+    /* M3.2 — Lacuna Interna & O Intruso */
+    if (id === 'M3_2') {
+        return {
+            cycles: [1, 2],
+            byCycle: {
+                1: [
+                    { layout: 'L5', kind: 'L5_GAP', seq: ['2', '4', '__', '8'], correct: '6', distractors: ['5', '7'], prompt: 'Qual número completa a sequência?', relation: 'LACUNA' },
+                    { layout: 'L5', kind: 'L5_GAP', seq: ['1', '2', '__', '4', '5'], correct: '3', distractors: ['6', '0'], prompt: 'Qual número falta no meio?', relation: 'LACUNA' },
+                    { layout: 'L5', kind: 'L5_GAP', seq: ['10', '9', '__', '7'], correct: '8', distractors: ['6', '11'], prompt: 'Complete a sequência decrescente', relation: 'LACUNA' }
+                ],
+                2: [
+                    {
+                        layout: 'L1', kind: 'L1_INTRUDER', prompt: 'Toque no INTRUSO (o que não segue a regra)', relation: 'INTRUSO',
+                        options: [
+                            { html: buildShapeSVG('CIRCULO', '#2563EB', 66), ok: false },
+                            { html: buildShapeSVG('CIRCULO', '#2563EB', 66), ok: false },
+                            { html: buildShapeSVG('CIRCULO', '#2563EB', 66), ok: false },
+                            { html: buildShapeSVG('QUADRADO', '#EF4444', 66), ok: true }
+                        ]
+                    },
+                    {
+                        layout: 'L1', kind: 'L1_INTRUDER', prompt: 'Toque no INTRUSO (quantidade diferente)', relation: 'INTRUSO',
+                        options: [
+                            { html: buildProceduralSetHTML(3, 'STD'), ok: false },
+                            { html: buildProceduralSetHTML(3, 'Ca'), ok: false },
+                            { html: buildProceduralSetHTML(3, 'Cc'), ok: false },
+                            { html: buildProceduralSetHTML(5, 'STD'), ok: true }
+                        ]
+                    }
+                ]
+            }
+        };
+    }
+
+    /* M3.3 — Regra Condicional ("Se... Então...") */
+    if (id === 'M3_3') {
+        return {
+            cycles: [1],
+            byCycle: {
+                1: [
+                    { layout: 'L1', kind: 'L1_CONDITIONAL', base: 4, rule: 'ADD', delta: 1, relation: 'REGRA5T' },
+                    { layout: 'L1', kind: 'L1_CONDITIONAL', base: 6, rule: 'SUB', delta: 1, relation: 'REGRA5T' },
+                    { layout: 'L1', kind: 'L1_CONDITIONAL', base: 7, rule: 'ADD', delta: 1, relation: 'REGRA5T' },
+                    { layout: 'L1', kind: 'L1_CONDITIONAL', base: 5, rule: 'SUB', delta: 1, relation: 'REGRA5T' }
+                ]
+            }
+        };
+    }
+
+    /* M4.1 — Composição e Decomposição (Parte-Todo) */
+    if (id === 'M4_1') {
+        return {
+            cycles: [1],
+            byCycle: {
+                1: [4, 5, 6, 7].map(total => ({
+                    layout: 'L4', kind: 'L4_PART_WHOLE', total,
+                    item: NUMA_COUNTING_ITEMS[total % NUMA_COUNTING_ITEMS.length],
+                    prompt: `Divida todas as ${total} fichas entre os 2 pratos`, relation: 'PARTE-TODO'
+                }))
+            }
+        };
+    }
+
+    /* M4.2 — Adição Concreta, Reta (Contar a Partir De) & Sentença L5 */
+    if (id === 'M4_2') {
+        return {
+            cycles: [1, 2],
+            byCycle: {
+                1: [
+                    { layout: 'L6', kind: 'L6_LINE_JUMP', min: 0, max: 12, start: 4, delta: 3, prompt: '4 + 3: comece no 4 e pule 3 casas', relation: 'ADICAO' },
+                    { layout: 'L6', kind: 'L6_LINE_JUMP', min: 0, max: 12, start: 6, delta: 2, prompt: '6 + 2: comece no 6 e pule 2 casas', relation: 'ADICAO' },
+                    { layout: 'L6', kind: 'L6_LINE_JUMP', min: 0, max: 15, start: 8, delta: 4, prompt: '8 + 4: comece no 8 e pule 4 casas', relation: 'ADICAO' }
+                ],
+                2: [
+                    { layout: 'L5', kind: 'L5_EQUATION', a: 3, op: '+', b: 2, res: 5, relation: 'ADICAO' },
+                    { layout: 'L5', kind: 'L5_EQUATION', a: 5, op: '+', b: 4, res: 9, relation: 'ADICAO' },
+                    { layout: 'L5', kind: 'L5_EQUATION', a: 6, op: '+', b: 3, res: 9, relation: 'ADICAO' }
+                ]
+            }
+        };
+    }
+
+    /* M4.3 — Subtração (Retirar L4 & Voltar na Reta L6) */
+    if (id === 'M4_3') {
+        return {
+            cycles: [1, 2],
+            byCycle: {
+                1: [
+                    { layout: 'L4', kind: 'L4_SUB_REMOVE', start: 6, remove: 2, item: NUMA_COUNTING_ITEMS[1], prompt: 'Tire 2 itens tocando neles', relation: 'SUBTR' },
+                    { layout: 'L4', kind: 'L4_SUB_REMOVE', start: 8, remove: 3, item: NUMA_COUNTING_ITEMS[0], prompt: 'Tire 3 itens tocando neles', relation: 'SUBTR' },
+                    { layout: 'L4', kind: 'L4_SUB_REMOVE', start: 7, remove: 4, item: NUMA_COUNTING_ITEMS[2], prompt: 'Tire 4 itens tocando neles', relation: 'SUBTR' }
+                ],
+                2: [
+                    { layout: 'L6', kind: 'L6_LINE_JUMP', min: 0, max: 12, start: 9, delta: -3, prompt: '9 - 3: comece no 9 e volte 3 casas', relation: 'SUBTR' },
+                    { layout: 'L6', kind: 'L6_LINE_JUMP', min: 0, max: 12, start: 10, delta: -4, prompt: '10 - 4: comece no 10 e volte 4 casas', relation: 'SUBTR' }
+                ]
+            }
+        };
+    }
+
+    /* M4.4 — Balança de Equivalência (+, -, =) */
+    if (id === 'M4_4') {
+        return {
+            cycles: [1],
+            byCycle: {
+                1: [
+                    { layout: 'L5', kind: 'L5_BALANCE', leftLabel: '5', leftVal: 5, rightBase: 2, targetMissing: 3, rightText: '2 + ?', prompt: 'Equilibre a balança (5 = 2 + ?)', relation: 'IGUALDADE' },
+                    { layout: 'L5', kind: 'L5_BALANCE', leftLabel: '2 + 3', leftVal: 5, rightBase: 4, targetMissing: 1, rightText: '4 + ?', prompt: 'Equilibre a balança (2 + 3 = 4 + ?)', relation: 'IGUALDADE' },
+                    { layout: 'L5', kind: 'L5_BALANCE', leftLabel: '7', leftVal: 7, rightBase: 3, targetMissing: 4, rightText: '3 + ?', prompt: 'Equilibre a balança (7 = 3 + ?)', relation: 'IGUALDADE' },
+                    { layout: 'L5', kind: 'L5_BALANCE', leftLabel: '4 + 2', leftVal: 6, rightBase: 1, targetMissing: 5, rightText: '1 + ?', prompt: 'Equilibre a balança (4 + 2 = 1 + ?)', relation: 'IGUALDADE' }
+                ]
+            }
+        };
+    }
+
+    /* M4.5 — Partilha Equitativa (Pré-Divisão) */
+    if (id === 'M4_5') {
+        return {
+            cycles: [1],
+            byCycle: {
+                1: [
+                    { layout: 'L4', kind: 'L4_SHARE_EQUAL', total: 6, plates: 2, item: NUMA_COUNTING_ITEMS[6], prompt: 'Reparta 6 itens igualmente entre os 2 pratos', relation: 'PARTILHA' },
+                    { layout: 'L4', kind: 'L4_SHARE_EQUAL', total: 6, plates: 3, item: NUMA_COUNTING_ITEMS[1], prompt: 'Reparta 6 itens igualmente entre os 3 pratos', relation: 'PARTILHA' },
+                    { layout: 'L4', kind: 'L4_SHARE_EQUAL', total: 8, plates: 2, item: NUMA_COUNTING_ITEMS[0], prompt: 'Reparta 8 itens igualmente entre os 2 pratos', relation: 'PARTILHA' },
+                    { layout: 'L4', kind: 'L4_SHARE_EQUAL', total: 9, plates: 3, item: NUMA_COUNTING_ITEMS[10], prompt: 'Reparta 9 itens igualmente entre os 3 pratos', relation: 'PARTILHA' }
+                ]
+            }
+        };
+    }
+
+    /* M5.1 — Relações Espaciais & Lateralidade */
+    if (id === 'M5_1') {
+        const prepos = [
+            { key: 'EM_CIMA', label: 'EM CIMA' },
+            { key: 'EMBAIXO', label: 'EMBAIXO' },
+            { key: 'DENTRO',  label: 'DENTRO' },
+            { key: 'FORA',    label: 'FORA' },
+            { key: 'ESQUERDA', label: 'À ESQUERDA' },
+            { key: 'DIREITA',  label: 'À DIREITA' }
+        ];
+        return {
+            cycles: [1, 2],
+            byCycle: {
+                1: prepos.slice(0, 4).map(p => ({
+                    layout: 'L1', kind: 'L1_SPACE', target: p,
+                    distractors: shuffleArray(prepos.filter(x => x.key !== p.key)).slice(0, 2),
+                    relation: 'ESPACO'
+                })),
+                2: ['EM_CIMA', 'EMBAIXO', 'DENTRO', 'ESQUERDA', 'DIREITA'].map(k => ({
+                    layout: 'L4', kind: 'L4_SPACE_PLACE', targetZone: k,
+                    prompt: `Coloque a bola ${prepos.find(x => x.key === k).label} da caixa`, relation: 'ESPACO'
+                }))
+            }
+        };
+    }
+
+    /* M5.2 — Formas 2D, Sólidos 3D & Atributos Geométricos */
+    if (id === 'M5_2') {
+        return {
+            cycles: [1, 2, 3],
+            byCycle: {
+                1: NUMA_SHAPES_2D.map(sh => ({
+                    layout: 'L1', kind: 'L1_SHAPE_ROT', target: sh,
+                    distractors: shuffleArray(NUMA_SHAPES_2D.filter(x => x.id !== sh.id)).slice(0, 2),
+                    relation: 'FORMA2D'
+                })),
+                2: [{
+                    layout: 'L2', kind: 'L2_SOLID_REAL', relation: 'SOLIDO3D',
+                    pairs: [
+                        { id: 'ESFERA', solid: 'ESFERA', color: '#EF4444', obj: NUMA_COUNTING_ITEMS[0] },
+                        { id: 'CUBO', solid: 'CUBO', color: '#2563EB', obj: NUMA_COUNTING_ITEMS[5] },
+                        { id: 'CILINDRO', solid: 'CILINDRO', color: '#10B981', obj: NUMA_COUNTING_ITEMS[7] }
+                    ]
+                }],
+                3: [
+                    { layout: 'L1', kind: 'L1_SHAPE_ATTR', prompt: 'Qual forma tem 3 lados?', correctId: 'TRIANGULO', pool: NUMA_SHAPES_2D, relation: 'GEOM' },
+                    { layout: 'L1', kind: 'L1_SHAPE_ATTR', prompt: 'Qual forma não tem pontas (curva)?', correctId: 'CIRCULO', pool: NUMA_SHAPES_2D, relation: 'GEOM' },
+                    { layout: 'L1', kind: 'L1_SHAPE_ATTR', prompt: 'Qual sólido tem 6 faces quadradas (não rola)?', correctId: 'CUBO', pool: NUMA_SOLIDS_3D, relation: 'GEOM' }
+                ]
+            }
+        };
+    }
+
+    /* M6.1 — Medidas & Seriação por Altura */
+    if (id === 'M6_1') {
+        return {
+            cycles: [1, 2],
+            byCycle: {
+                1: [
+                    { layout: 'L1', kind: 'L1_MEASURE', kindKey: 'COMPRIMENTO', targetVar: 'COMPRIDO', otherVar: 'CURTO', prompt: 'Toque no mais COMPRIDO', relation: 'MEDIDA' },
+                    { layout: 'L1', kind: 'L1_MEASURE', kindKey: 'ALTURA', targetVar: 'ALTO', otherVar: 'BAIXO', prompt: 'Toque no mais ALTO', relation: 'MEDIDA' },
+                    { layout: 'L1', kind: 'L1_MEASURE', kindKey: 'CAPACIDADE', targetVar: 'CHEIO', otherVar: 'VAZIO', prompt: 'Toque no copo CHEIO', relation: 'MEDIDA' },
+                    { layout: 'L1', kind: 'L1_MEASURE', kindKey: 'TAMANHO', targetVar: 'PEQUENO', otherVar: 'GRANDE', prompt: 'Toque no PEQUENO', relation: 'MEDIDA' }
+                ],
+                2: [
+                    { layout: 'L5', kind: 'L5_SERIATION', heights: [28, 52, 76, 100], prompt: 'Toque nas barras da MENOR para a MAIOR', relation: 'SERIACAO' },
+                    { layout: 'L5', kind: 'L5_SERIATION', heights: [32, 58, 84, 106], prompt: 'Ordene do mais BAIXO para o mais ALTO', relation: 'SERIACAO' }
+                ]
+            }
+        };
+    }
+
+    /* M6.2 — Sequência Temporal & Horas Exatas */
+    if (id === 'M6_2') {
+        return {
+            cycles: [1, 2],
+            byCycle: {
+                1: [
+                    { layout: 'L5', kind: 'L5_TIME_SEQ', steps: ['1. ACORDAR', '2. ESCOVAR OS DENTES', '3. IR PARA A ESCOLA'], prompt: 'Toque na ordem da rotina (1º → 2º → 3º)', relation: 'TEMPO' },
+                    { layout: 'L5', kind: 'L5_TIME_SEQ', steps: ['1. PLANTAR A SEMENTE', '2. REGAR A PLANTA', '3. A FLOR CRESCEU'], prompt: 'Ordene o que acontece antes e depois', relation: 'TEMPO' }
+                ],
+                2: [
+                    { layout: 'L1', kind: 'L1_CLOCK', targetHour: 3, distractors: [6, 9], prompt: 'Qual relógio marca 3 horas?', relation: 'HORAS' },
+                    { layout: 'L1', kind: 'L1_CLOCK', targetHour: 6, distractors: [3, 12], prompt: 'Qual relógio marca 6 horas?', relation: 'HORAS' },
+                    { layout: 'L1', kind: 'L1_CLOCK', targetHour: 9, distractors: [3, 6], prompt: 'Qual relógio marca 9 horas?', relation: 'HORAS' }
+                ]
+            }
+        };
+    }
+
+    /* M6.3 — Trilha Monetária (Real Brasileiro — R$) */
+    if (id === 'M6_3') {
+        return {
+            cycles: [1, 2],
+            byCycle: {
+                1: [1, 2, 5, 10].map(val => ({
+                    layout: 'L1', kind: 'L1_MONEY_ID', target: val,
+                    distractors: shuffleArray([1, 2, 5, 10, 20].filter(v => v !== val)).slice(0, 2),
+                    relation: 'REAL'
+                })),
+                2: [
+                    { layout: 'L4', kind: 'L4_MONEY_SHOP', price: 3, item: NUMA_COUNTING_ITEMS[1], bank: [1, 1, 2, 5], prompt: 'Pague exatamente R$ 3', relation: 'REAL' },
+                    { layout: 'L4', kind: 'L4_MONEY_SHOP', price: 7, item: NUMA_COUNTING_ITEMS[0], bank: [1, 2, 2, 5, 10], prompt: 'Pague exatamente R$ 7', relation: 'REAL' },
+                    { layout: 'L4', kind: 'L4_MONEY_SHOP', price: 12, item: NUMA_COUNTING_ITEMS[2], bank: [2, 5, 5, 10], prompt: 'Pague exatamente R$ 12', relation: 'REAL' }
+                ]
+            }
+        };
+    }
+
+    return null;
+}
+
+/* 27.3 Renderizador do Layout L6 (Reta Numérica) e Demais Mecânicas do Ciclo 3 */
+function renderNumaCycle3Trial(trial, modelArea, compArea, badge) {
+    modelArea.innerHTML = '';
+    modelArea.style.minHeight = '90px';
+    compArea.innerHTML = '';
+
+    /* L6 — Reta Numérica Interativa (Pular para frente ou voltar) */
+    if (trial.kind === 'L6_LINE_JUMP') {
+        badge.innerText = `L6 • Reta Numérica (${trial.delta >= 0 ? '+' : ''}${trial.delta})`;
+        const targetVal = trial.start + trial.delta;
+        let curPos = trial.start;
+        const visited = new Set([trial.start]);
+
+        const shell = document.createElement('div');
+        shell.className = 'l6-line-shell';
+        shell.innerHTML = `
+            <div class="l4-prompt-pill" onclick="speakTTS('${trial.prompt}', true)">${UI_SVGS.volumeSm}<span>${trial.prompt}</span></div>
+            <div class="l6-track" id="l6-track-el"></div>
+            <div class="l4-actions-bar">
+                <button type="button" class="btn-action btn-cancel" id="l6-btn-reset">Voltar ao ${trial.start}</button>
+                <button type="button" class="btn-action" id="l6-btn-done" style="background:var(--success); border-bottom-color:var(--success-dark);">${UI_SVGS.check} Confirmar (${curPos})</button>
+            </div>
+        `;
+        compArea.appendChild(shell);
+        setTimeout(() => speakTTS(trial.prompt, true), 220);
+
+        const trackEl = shell.querySelector('#l6-track-el');
+        const btnDone = shell.querySelector('#l6-btn-done');
+        const btnReset = shell.querySelector('#l6-btn-reset');
+
+        const redrawTrack = () => {
+            trackEl.innerHTML = '';
+            for (let n = trial.min; n <= trial.max; n++) {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'l6-tick-btn';
+                if (n === trial.start) b.classList.add('l6-anchor');
+                if (visited.has(n)) b.classList.add('l6-visited');
+                if (n === curPos) b.classList.add('l6-current');
+                b.innerText = String(n);
+                b.onclick = () => {
+                    if (blockClicks) return;
+                    playSound('click');
+                    curPos = n;
+                    visited.add(n);
+                    speakTTS(getNumberSpokenText(n), true);
+                    redrawTrack();
+                };
+                trackEl.appendChild(b);
+            }
+            btnDone.innerHTML = `${UI_SVGS.check} Confirmar (${curPos})`;
+        };
+        redrawTrack();
+
+        btnReset.onclick = () => {
+            if (blockClicks) return;
+            playSound('click');
+            curPos = trial.start;
+            visited.clear();
+            visited.add(trial.start);
+            redrawTrack();
+        };
+        btnDone.onclick = () => handleNumaAnswer(curPos === targetVal, shell, trial);
+        return true;
+    }
+
+    /* M2.4 — Ordinais (1º, 3º, Último) */
+    if (trial.kind === 'L1_ORDINAL') {
+        badge.innerText = 'L1 • Posição Ordinal';
+        modelArea.innerHTML = `<div class="model-card sentence-mode" onclick="speakTTS('${trial.prompt}', true)">${trial.prompt}</div>`;
+        setTimeout(() => speakTTS(trial.prompt, true), 220);
+        trial.items.forEach((it, idx) => {
+            const card = document.createElement('div');
+            card.className = 'comp-card';
+            card.style.cssText = 'min-width:110px; max-width:140px; padding:10px;';
+            const ok = (idx === trial.targetIdx);
+            card.dataset.correct = String(ok);
+            card.innerHTML = `<img src="${it.img}" alt="${it.label}" style="width:68px; height:68px; object-fit:contain;" onerror="this.outerHTML=NumaGenerators.buildShapeSVG('CIRCULO','${it.color}',54)">`;
+            attachHoldToSelectBehavior(card, () => handleNumaAnswer(ok, card, trial));
+            compArea.appendChild(card);
+        });
+        return true;
+    }
+
+    /* M3.1 — Extensão de Padrões (ABAB, AABB, ABC) */
+    if (trial.kind === 'L5_PATTERN') {
+        badge.innerText = 'L5 • Extensão de Padrões';
+        const filled = [];
+        const strip = document.createElement('div');
+        strip.className = 'numa-seq-strip';
+        const redrawSeq = () => {
+            strip.innerHTML = '';
+            trial.seq.forEach(it => {
+                strip.innerHTML += `<div class="numa-seq-cell">${buildShapeSVG(it.shape, it.color, 44)}</div>`;
+            });
+            trial.answer.forEach((_, idx) => {
+                const f = filled[idx];
+                strip.innerHTML += `<div class="numa-seq-cell ${f ? 'is-filled' : 'is-gap'}">${f ? buildShapeSVG(f.shape, f.color, 44) : '?'}</div>`;
+            });
+        };
+        redrawSeq();
+        modelArea.appendChild(strip);
+        setTimeout(() => speakTTS(trial.prompt, true), 220);
+
+        trial.pool.forEach(opt => {
+            const btn = document.createElement('div');
+            btn.className = 'comp-card';
+            btn.style.cssText = 'min-width:100px; max-width:140px;';
+            btn.innerHTML = buildShapeSVG(opt.shape, opt.color, 58);
+            btn.onclick = () => {
+                if (blockClicks || filled.length >= trial.answer.length) return;
+                const expected = trial.answer[filled.length];
+                if (opt.key === expected.key) {
+                    playSound('click');
+                    filled.push(opt);
+                    redrawSeq();
+                    if (filled.length >= trial.answer.length) handleNumaAnswer(true, strip, trial);
+                } else {
+                    handleNumaAnswer(false, btn, trial);
+                }
+            };
+            compArea.appendChild(btn);
+        });
+        return true;
+    }
+
+    /* M3.2 — Lacuna Interna */
+    if (trial.kind === 'L5_GAP') {
+        badge.innerText = 'L5 • Lacuna na Sequência';
+        const strip = document.createElement('div');
+        strip.className = 'numa-seq-strip';
+        trial.seq.forEach(tok => {
+            strip.innerHTML += `<div class="numa-seq-cell ${tok === '__' ? 'is-gap' : ''}">${tok === '__' ? '?' : tok}</div>`;
+        });
+        modelArea.appendChild(strip);
+        setTimeout(() => speakTTS(trial.prompt, true), 220);
+
+        shuffleArray([trial.correct, ...trial.distractors]).forEach(opt => {
+            const card = document.createElement('div');
+            card.className = 'comp-card';
+            const ok = (opt === trial.correct);
+            card.dataset.correct = String(ok);
+            card.innerHTML = `<span style="font-size:2.6rem;">${opt}</span>`;
+            attachHoldToSelectBehavior(card, () => handleNumaAnswer(ok, card, trial));
+            compArea.appendChild(card);
+        });
+        return true;
+    }
+
+    /* M3.2 — O Intruso */
+    if (trial.kind === 'L1_INTRUDER') {
+        badge.innerText = 'L1 • Identificar o Intruso';
+        modelArea.innerHTML = `<div class="model-card sentence-mode" onclick="speakTTS('${trial.prompt}', true)">${trial.prompt}</div>`;
+        setTimeout(() => speakTTS(trial.prompt, true), 220);
+        shuffleArray([...trial.options]).forEach(o => {
+            const card = document.createElement('div');
+            card.className = 'comp-card';
+            card.dataset.correct = String(o.ok);
+            card.innerHTML = o.html;
+            attachHoldToSelectBehavior(card, () => handleNumaAnswer(o.ok, card, trial));
+            compArea.appendChild(card);
+        });
+        return true;
+    }
+
+    /* M3.3 — Regra Condicional 5 Termos (Borda Azul = +1 | Vermelha = -1) */
+    if (trial.kind === 'L1_CONDITIONAL') {
+        badge.innerText = 'L1 • Regra Condicional';
+        const isAdd = (trial.rule === 'ADD');
+        const ans = isAdd ? trial.base + trial.delta : trial.base - trial.delta;
+        const borderColor = isAdd ? '#2563EB' : '#EF4444';
+
+        modelArea.innerHTML = `
+            <div style="display:flex; flex-direction:column; align-items:center; gap:8px;">
+                <div class="cond-rule-legend">
+                    <span class="cond-rule-chip is-add">AZUL = +${trial.delta}</span>
+                    <span class="cond-rule-chip is-sub">VERMELHO = -${trial.delta}</span>
+                </div>
+                <div class="model-card" style="border:5px solid ${borderColor}; font-size:3.6rem; color:${borderColor};">${trial.base}</div>
+            </div>
+        `;
+        shuffleArray([ans, ...pickDistractorNumbers(ans, 1, 10, 2)]).forEach(n => {
+            const card = document.createElement('div');
+            card.className = 'comp-card';
+            const ok = (n === ans);
+            card.dataset.correct = String(ok);
+            card.innerHTML = `<span style="font-size:2.8rem;">${n}</span>`;
+            attachHoldToSelectBehavior(card, () => handleNumaAnswer(ok, card, trial));
+            compArea.appendChild(card);
+        });
+        return true;
+    }
+
+    /* M4.1 — Parte-Todo (Dividir N em 2 Pratos) */
+    if (trial.kind === 'L4_PART_WHOLE') {
+        badge.innerText = 'L4 • Composição e Decomposição';
+        modelArea.style.minHeight = '10px';
+        let leftC = 0, rightC = 0, rem = trial.total;
+        const ws = document.createElement('div');
+        ws.className = 'l4-workspace';
+        ws.innerHTML = `
+            <div class="l4-prompt-pill">${trial.prompt} • Restam: <strong id="pw-rem">${rem}</strong></div>
+            <div class="numa-plates-row">
+                <div class="numa-plate-box" id="pw-left"><strong style="font-size:0.84rem; color:var(--primary-dark);">Prato 1</strong><div class="numa-plate-items" id="pw-left-it"></div><strong id="pw-left-n">0</strong></div>
+                <div class="numa-plate-box" id="pw-right"><strong style="font-size:0.84rem; color:#B45309;">Prato 2</strong><div class="numa-plate-items" id="pw-right-it"></div><strong id="pw-right-n">0</strong></div>
+            </div>
+            <div class="l4-actions-bar">
+                <button type="button" class="btn-action btn-cancel" id="pw-reset">Zerar</button>
+                <button type="button" class="btn-action" id="pw-done" style="background:var(--success); border-bottom-color:var(--success-dark);">${UI_SVGS.check} Pronto</button>
+            </div>
+        `;
+        compArea.appendChild(ws);
+        const unitHTML = `<img src="${trial.item.img}" alt="" style="width:36px; height:36px; object-fit:contain;" onerror="this.outerHTML=NumaGenerators.buildShapeSVG('CIRCULO','${trial.item.color}',30)">`;
+        const redraw = () => {
+            ws.querySelector('#pw-rem').innerText = String(rem);
+            ws.querySelector('#pw-left-n').innerText = String(leftC);
+            ws.querySelector('#pw-right-n').innerText = String(rightC);
+            ws.querySelector('#pw-left-it').innerHTML = unitHTML.repeat(leftC);
+            ws.querySelector('#pw-right-it').innerHTML = unitHTML.repeat(rightC);
+        };
+        ws.querySelector('#pw-left').onclick = () => { if (!blockClicks && rem > 0) { playSound('click'); leftC++; rem--; redraw(); } };
+        ws.querySelector('#pw-right').onclick = () => { if (!blockClicks && rem > 0) { playSound('click'); rightC++; rem--; redraw(); } };
+        ws.querySelector('#pw-reset').onclick = () => { if (!blockClicks) { playSound('click'); leftC = 0; rightC = 0; rem = trial.total; redraw(); } };
+        ws.querySelector('#pw-done').onclick = () => handleNumaAnswer(rem === 0 && leftC > 0 && rightC > 0, ws, trial);
+        return true;
+    }
+
+    /* M4.2 — Montar Equação em L5 */
+    if (trial.kind === 'L5_EQUATION') {
+        badge.innerText = 'L5 • Sentença de Adição';
+        modelArea.innerHTML = `<div class="model-card" style="gap:10px;">
+            <div style="display:flex; align-items:center; gap:12px;">${buildProceduralSetHTML(trial.a, 'STD')}<span style="font-size:2.4rem; color:var(--primary-dark);">+</span>${buildProceduralSetHTML(trial.b, 'STD')}</div>
+            <div style="font-size:2rem; font-weight:900;">${trial.a} + ${trial.b} = ?</div>
+        </div>`;
+        shuffleArray([trial.res, ...pickDistractorNumbers(trial.res, 1, 15, 2)]).forEach(n => {
+            const card = document.createElement('div');
+            card.className = 'comp-card';
+            const ok = (n === trial.res);
+            card.dataset.correct = String(ok);
+            card.innerHTML = `<span style="font-size:2.8rem;">${n}</span>`;
+            attachHoldToSelectBehavior(card, () => handleNumaAnswer(ok, card, trial));
+            compArea.appendChild(card);
+        });
+        return true;
+    }
+
+    /* M4.3 — Subtração Concreta (Retirar Itens) */
+    if (trial.kind === 'L4_SUB_REMOVE') {
+        badge.innerText = 'L4 • Subtração (Retirar)';
+        modelArea.style.minHeight = '10px';
+        let removedCount = 0;
+        const ws = document.createElement('div');
+        ws.className = 'l4-workspace';
+        ws.innerHTML = `<div class="l4-prompt-pill" onclick="speakTTS('${trial.prompt}', true)">${UI_SVGS.volumeSm}<span>${trial.prompt}</span></div>`;
+        const tray = document.createElement('div');
+        tray.className = 'l4-bank-tray';
+
+        for (let i = 0; i < trial.start; i++) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'l4-token-item';
+            btn.innerHTML = `<img src="${trial.item.img}" alt="" style="width:44px; height:44px; object-fit:contain;" onerror="this.outerHTML=NumaGenerators.buildShapeSVG('CIRCULO','${trial.item.color}',38)">`;
+            btn.onclick = () => {
+                if (blockClicks) return;
+                playSound('click');
+                if (btn.classList.contains('used')) { btn.classList.remove('used'); removedCount--; }
+                else { btn.classList.add('used'); removedCount++; }
+            };
+            tray.appendChild(btn);
+        }
+
+        const btnDone = document.createElement('button');
+        btnDone.type = 'button';
+        btnDone.className = 'btn-action';
+        btnDone.style.cssText = 'background:var(--success); border-bottom-color:var(--success-dark); min-width:180px;';
+        btnDone.innerHTML = `${UI_SVGS.check} Pronto`;
+        btnDone.onclick = () => handleNumaAnswer(removedCount === trial.remove, tray, trial);
+
+        ws.appendChild(tray);
+        ws.appendChild(btnDone);
+        compArea.appendChild(ws);
+        setTimeout(() => speakTTS(trial.prompt, true), 220);
+        return true;
+    }
+
+    /* M4.4 — Balança de Equivalência (+, -, =) */
+    if (trial.kind === 'L5_BALANCE') {
+        badge.innerText = 'L5 • Balança de Equivalência (=)';
+        const stage = document.createElement('div');
+        stage.className = 'balance-stage';
+        stage.innerHTML = `
+            <div class="balance-beam-wrap" id="bal-beam" style="transform:rotate(-8deg);">
+                <div class="balance-pan">${trial.leftLabel}</div>
+                <div class="balance-pan" id="bal-right-pan">${trial.rightText}</div>
+                <div class="balance-beam-bar"></div>
+            </div>
+            <div class="balance-fulcrum"></div>
+        `;
+        modelArea.appendChild(stage);
+        setTimeout(() => speakTTS(trial.prompt, true), 220);
+
+        shuffleArray([trial.targetMissing, ...pickDistractorNumbers(trial.targetMissing, 1, 8, 2)]).forEach(val => {
+            const card = document.createElement('div');
+            card.className = 'comp-card';
+            const ok = (val === trial.targetMissing);
+            card.dataset.correct = String(ok);
+            card.innerHTML = `<span style="font-size:2.6rem;">${val}</span>`;
+            card.onclick = () => {
+                if (blockClicks) return;
+                const rightTotal = trial.rightBase + val;
+                const diff = trial.leftVal - rightTotal;
+                const deg = diff === 0 ? 0 : (diff > 0 ? -8 : 8);
+                const beam = stage.querySelector('#bal-beam');
+                const rPan = stage.querySelector('#bal-right-pan');
+                if (beam) beam.style.transform = `rotate(${deg}deg)`;
+                if (rPan) rPan.innerText = `${trial.rightBase} + ${val}`;
+                if (ok) stage.classList.add('is-balanced');
+                handleNumaAnswer(ok, card, trial);
+            };
+            compArea.appendChild(card);
+        });
+        return true;
+    }
+
+    /* M4.5 — Partilha Equitativa (1:1 em Rodadas) */
+    if (trial.kind === 'L4_SHARE_EQUAL') {
+        badge.innerText = 'L4 • Partilha Equitativa';
+        modelArea.style.minHeight = '10px';
+        let rem = trial.total;
+        const counts = Array(trial.plates).fill(0);
+        const targetPerPlate = trial.total / trial.plates;
+        const unitHTML = `<img src="${trial.item.img}" alt="" style="width:36px; height:36px; object-fit:contain;" onerror="this.outerHTML=NumaGenerators.buildShapeSVG('CIRCULO','${trial.item.color}',30)">`;
+
+        const ws = document.createElement('div');
+        ws.className = 'l4-workspace';
+        ws.innerHTML = `<div class="l4-prompt-pill">${trial.prompt} • Restam: <strong id="sh-rem">${rem}</strong></div>`;
+        const row = document.createElement('div');
+        row.className = 'numa-plates-row';
+
+        const redraw = () => {
+            ws.querySelector('#sh-rem').innerText = String(rem);
+            row.innerHTML = '';
+            counts.forEach((c, idx) => {
+                const p = document.createElement('div');
+                p.className = 'numa-plate-box';
+                p.innerHTML = `<strong style="font-size:0.82rem; color:var(--text-light);">Prato ${idx + 1}</strong><div class="numa-plate-items">${unitHTML.repeat(c)}</div><strong>${c}</strong>`;
+                p.onclick = () => {
+                    if (blockClicks || rem <= 0) return;
+                    playSound('click');
+                    counts[idx]++;
+                    rem--;
+                    redraw();
+                };
+                row.appendChild(p);
+            });
+        };
+        redraw();
+
+        const actions = document.createElement('div');
+        actions.className = 'l4-actions-bar';
+        const btnReset = document.createElement('button');
+        btnReset.type = 'button'; btnReset.className = 'btn-action btn-cancel'; btnReset.innerText = 'Zerar';
+        btnReset.onclick = () => { if (!blockClicks) { playSound('click'); rem = trial.total; counts.fill(0); redraw(); } };
+        const btnDone = document.createElement('button');
+        btnDone.type = 'button'; btnDone.className = 'btn-action';
+        btnDone.style.cssText = 'background:var(--success); border-bottom-color:var(--success-dark);';
+        btnDone.innerHTML = `${UI_SVGS.check} Pronto`;
+        btnDone.onclick = () => handleNumaAnswer(rem === 0 && counts.every(c => c === targetPerPlate), ws, trial);
+
+        actions.appendChild(btnReset);
+        actions.appendChild(btnDone);
+        ws.appendChild(row);
+        ws.appendChild(actions);
+        compArea.appendChild(ws);
+        setTimeout(() => speakTTS(trial.prompt, true), 220);
+        return true;
+    }
+
+    /* M5.1 — Relações Espaciais (L1 e L4 Grade) */
+    if (trial.kind === 'L1_SPACE') {
+        badge.innerText = 'L1 • Relações Espaciais';
+        modelArea.innerHTML = `<div class="model-card sentence-mode" onclick="speakTTS('${trial.target.label.toLowerCase()}', true)">${trial.target.label}</div>`;
+        setTimeout(() => speakTTS(trial.target.label.toLowerCase(), true), 220);
+        shuffleArray([trial.target, ...trial.distractors]).forEach(p => {
+            const card = document.createElement('div');
+            card.className = 'comp-card';
+            const ok = (p.key === trial.target.key);
+            card.dataset.correct = String(ok);
+            card.innerHTML = buildSpaceMathSVG(p.key);
+            attachHoldToSelectBehavior(card, () => handleNumaAnswer(ok, card, trial));
+            compArea.appendChild(card);
+        });
+        return true;
+    }
+
+    if (trial.kind === 'L4_SPACE_PLACE') {
+        badge.innerText = 'L4 • Posicionar no Espaço';
+        modelArea.innerHTML = `<div class="model-card sentence-mode" onclick="speakTTS('${trial.prompt}', true)">${trial.prompt}</div>`;
+        setTimeout(() => speakTTS(trial.prompt, true), 220);
+        const grid = document.createElement('div');
+        grid.className = 'space-place-grid';
+        const cells = [null, 'EM_CIMA', null, 'ESQUERDA', 'DENTRO', 'DIREITA', null, 'EMBAIXO', null];
+        cells.forEach(zoneKey => {
+            if (!zoneKey) { grid.appendChild(document.createElement('div')); return; }
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = zoneKey === 'DENTRO' ? 'space-center-box' : 'space-zone-btn';
+            btn.innerHTML = zoneKey === 'DENTRO' ? `<span style="font-size:0.78rem; font-weight:900; color:#78350F;">CAIXA</span>` : '';
+            btn.onclick = () => {
+                if (blockClicks) return;
+                const ok = (zoneKey === trial.targetZone);
+                if (ok) btn.innerHTML = buildShapeSVG('CIRCULO', '#EF4444', 44);
+                handleNumaAnswer(ok, btn, trial);
+            };
+            grid.appendChild(btn);
+        });
+        compArea.appendChild(grid);
+        return true;
+    }
+
+    /* M5.2 — Formas 2D Rotacionadas, Sólidos 3D ↔ Reais e Atributos Geométricos */
+    if (trial.kind === 'L1_SHAPE_ROT') {
+        badge.innerText = 'L1 • Formas 2D (Rotação)';
+        modelArea.innerHTML = `<div class="model-card sentence-mode" onclick="speakTTS('${trial.target.label.toLowerCase()}', true)">${trial.target.label}</div>`;
+        setTimeout(() => speakTTS(trial.target.label.toLowerCase(), true), 220);
+        const rots = [0, 35, 90, 145];
+        shuffleArray([trial.target, ...trial.distractors]).forEach((sh, i) => {
+            const card = document.createElement('div');
+            card.className = 'comp-card';
+            const ok = (sh.id === trial.target.id);
+            card.dataset.correct = String(ok);
+            card.innerHTML = buildShapeSVG(sh.id, NUMA_COLORS[i % NUMA_COLORS.length].hex, 72, rots[i % rots.length]);
+            attachHoldToSelectBehavior(card, () => handleNumaAnswer(ok, card, trial));
+            compArea.appendChild(card);
+        });
+        return true;
+    }
+
+    if (trial.kind === 'L2_SOLID_REAL') {
+        badge.innerText = 'L2 • Sólidos 3D ↔ Objetos Reais';
+        modelArea.style.minHeight = '0px';
+        const pairs = trial.pairs.map(p => ({
+            id: p.id,
+            leftHTML: buildShapeSVG(p.solid, p.color, 74),
+            rightHTML: `<img src="${p.obj.img}" alt="${p.obj.label}" style="width:74px; height:74px; object-fit:contain;" onerror="this.outerHTML='<strong>${p.obj.label}</strong>'">`,
+            speak: p.solid.toLowerCase()
+        }));
+        renderHorizontalMultiMTSBoard(compArea, pairs, { topoClass: '' });
+        const abaDock = document.getElementById('aba-dock');
+        if (abaDock) abaDock.style.display = 'flex';
+        return true;
+    }
+
+    if (trial.kind === 'L1_SHAPE_ATTR') {
+        badge.innerText = 'L1 • Atributos Geométricos';
+        modelArea.innerHTML = `<div class="model-card sentence-mode" onclick="speakTTS('${trial.prompt}', true)">${trial.prompt}</div>`;
+        setTimeout(() => speakTTS(trial.prompt, true), 220);
+        shuffleArray([...trial.pool]).slice(0, 3).concat(trial.pool.find(x => x.id === trial.correctId))
+            .filter((v, i, arr) => v && arr.findIndex(a => a.id === v.id) === i)
+            .slice(0, 3)
+            .forEach((sh, idx) => {
+                const card = document.createElement('div');
+                card.className = 'comp-card';
+                const ok = (sh.id === trial.correctId);
+                card.dataset.correct = String(ok);
+                card.innerHTML = buildShapeSVG(sh.id, NUMA_COLORS[idx % NUMA_COLORS.length].hex, 72);
+                attachHoldToSelectBehavior(card, () => handleNumaAnswer(ok, card, trial));
+                compArea.appendChild(card);
+            });
+        return true;
+    }
+
+    /* M6.1 — Medidas e Seriação por Altura */
+    if (trial.kind === 'L1_MEASURE') {
+        badge.innerText = 'L1 • Comparação de Medidas';
+        modelArea.innerHTML = `<div class="model-card sentence-mode" onclick="speakTTS('${trial.prompt}', true)">${trial.prompt}</div>`;
+        setTimeout(() => speakTTS(trial.prompt, true), 220);
+        shuffleArray([trial.targetVar, trial.otherVar]).forEach(v => {
+            const card = document.createElement('div');
+            card.className = 'comp-card';
+            const ok = (v === trial.targetVar);
+            card.dataset.correct = String(ok);
+            card.innerHTML = buildMeasureVisualSVG(trial.kindKey, v);
+            attachHoldToSelectBehavior(card, () => handleNumaAnswer(ok, card, trial));
+            compArea.appendChild(card);
+        });
+        return true;
+    }
+
+    if (trial.kind === 'L5_SERIATION') {
+        badge.innerText = 'L5 • Seriação por Altura';
+        const ordered = [];
+        const targetAsc = [...trial.heights].sort((a, b) => a - b);
+        modelArea.innerHTML = `<div class="model-card sentence-mode" onclick="speakTTS('${trial.prompt}', true)">${trial.prompt}</div>`;
+        setTimeout(() => speakTTS(trial.prompt, true), 220);
+
+        shuffleArray([...trial.heights]).forEach(h => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'seriation-bar-btn';
+            btn.innerHTML = `<div class="seriation-col-fill" style="height:${h}px;"></div>`;
+            btn.onclick = () => {
+                if (blockClicks || btn.classList.contains('used')) return;
+                if (h === targetAsc[ordered.length]) {
+                    playSound('click');
+                    btn.classList.add('used');
+                    ordered.push(h);
+                    if (ordered.length >= targetAsc.length) handleNumaAnswer(true, compArea, trial);
+                } else {
+                    handleNumaAnswer(false, btn, trial);
+                }
+            };
+            compArea.appendChild(btn);
+        });
+        return true;
+    }
+
+    /* M6.2 — Sequência Temporal & Relógio */
+    if (trial.kind === 'L5_TIME_SEQ') {
+        badge.innerText = 'L5 • Sequência Temporal';
+        let curIdx = 0;
+        modelArea.innerHTML = `<div class="model-card sentence-mode" onclick="speakTTS('${trial.prompt}', true)">${trial.prompt}</div>`;
+        setTimeout(() => speakTTS(trial.prompt, true), 220);
+
+        const listEl = document.createElement('div');
+        listEl.className = 'seq-list';
+        shuffleArray(trial.steps.map((txt, idx) => ({ txt, idx }))).forEach(st => {
+            const row = document.createElement('div');
+            row.className = 'seq-item';
+            row.innerHTML = `<span>${st.txt.replace(/^\d+\.\s*/, '')}</span><span class="seq-order-badge" style="opacity:0;"></span>`;
+            row.onclick = () => {
+                if (blockClicks || row.classList.contains('selected-order')) return;
+                if (st.idx === curIdx) {
+                    playSound('click');
+                    row.classList.add('selected-order');
+                    const bdg = row.querySelector('.seq-order-badge');
+                    if (bdg) { bdg.innerText = `${curIdx + 1}º`; bdg.style.opacity = '1'; }
+                    curIdx++;
+                    if (curIdx >= trial.steps.length) handleNumaAnswer(true, listEl, trial);
+                } else {
+                    handleNumaAnswer(false, row, trial);
+                }
+            };
+            listEl.appendChild(row);
+        });
+        compArea.appendChild(listEl);
+        return true;
+    }
+
+    if (trial.kind === 'L1_CLOCK') {
+        badge.innerText = 'L1 • Leitura de Horas Exatas';
+        modelArea.innerHTML = `<div class="model-card sentence-mode" onclick="speakTTS('${trial.prompt}', true)">${trial.prompt}</div>`;
+        setTimeout(() => speakTTS(trial.prompt, true), 220);
+        shuffleArray([trial.targetHour, ...trial.distractors]).forEach(hr => {
+            const card = document.createElement('div');
+            card.className = 'comp-card';
+            const ok = (hr === trial.targetHour);
+            card.dataset.correct = String(ok);
+            card.innerHTML = buildAnalogClockSVG(hr);
+            attachHoldToSelectBehavior(card, () => handleNumaAnswer(ok, card, trial));
+            compArea.appendChild(card);
+        });
+        return true;
+    }
+
+    /* M6.3 — Real Brasileiro (Identificação e Lojinha) */
+    if (trial.kind === 'L1_MONEY_ID') {
+        badge.innerText = 'L1 • Identificação do Real (R$)';
+        const spoken = `${getNumberSpokenText(trial.target)} ${trial.target === 1 ? 'real' : 'reais'}`;
+        modelArea.innerHTML = `<button type="button" class="model-audio-btn" style="width:auto; padding:12px 24px; border-radius:20px; gap:10px;" onclick="speakTTS('${spoken}', true)">${UI_SVGS.volumeSm}<span style="font-size:1.35rem; font-weight:900;">R$ ${trial.target}</span></button>`;
+        setTimeout(() => speakTTS(spoken, true), 220);
+        shuffleArray([trial.target, ...trial.distractors]).forEach(v => {
+            const card = document.createElement('div');
+            card.className = 'comp-card';
+            const ok = (v === trial.target);
+            card.dataset.correct = String(ok);
+            card.innerHTML = buildMoneyBRLHTML(v);
+            attachHoldToSelectBehavior(card, () => handleNumaAnswer(ok, card, trial));
+            compArea.appendChild(card);
+        });
+        return true;
+    }
+
+    if (trial.kind === 'L4_MONEY_SHOP') {
+        badge.innerText = 'L4 • Lojinha do Real (R$)';
+        modelArea.style.minHeight = '10px';
+        const paid = [];
+        const ws = document.createElement('div');
+        ws.className = 'l4-workspace';
+        ws.innerHTML = `
+            <div class="l4-prompt-pill">
+                <img src="${trial.item.img}" alt="" style="width:38px; height:38px; object-fit:contain;" onerror="this.style.display='none'">
+                <span>${trial.prompt}</span>
+                <span class="brl-price-tag">R$ ${trial.price}</span>
+            </div>
+            <div class="brl-register-box" id="brl-reg-box"></div>
+            <div class="l4-bank-tray" id="brl-bank-box"></div>
+            <div class="l4-actions-bar">
+                <button type="button" class="btn-action" id="brl-btn-pay" style="background:var(--success); border-bottom-color:var(--success-dark); min-width:190px;">${UI_SVGS.check} Pagar (R$ 0)</button>
+            </div>
+        `;
+        compArea.appendChild(ws);
+        setTimeout(() => speakTTS(trial.prompt, true), 220);
+
+        const regBox = ws.querySelector('#brl-reg-box');
+        const bankBox = ws.querySelector('#brl-bank-box');
+        const btnPay = ws.querySelector('#brl-btn-pay');
+
+        const redrawReg = () => {
+            const sum = paid.reduce((acc, p) => acc + p.val, 0);
+            btnPay.innerHTML = `${UI_SVGS.check} Pagar (R$ ${sum})`;
+            regBox.innerHTML = '';
+            if (paid.length === 0) {
+                regBox.innerHTML = `<span style="font-size:0.84rem; font-weight:800; color:#94A3B8;">Toque nas moedas/notas abaixo para colocar no caixa</span>`;
+                return;
+            }
+            paid.forEach((p, idx) => {
+                const wrap = document.createElement('div');
+                wrap.style.cursor = 'pointer';
+                wrap.title = 'Toque para retirar';
+                wrap.innerHTML = buildMoneyBRLHTML(p.val, 'sm');
+                wrap.onclick = () => {
+                    if (blockClicks) return;
+                    playSound('click');
+                    paid.splice(idx, 1);
+                    p.btn.style.opacity = '1';
+                    p.btn.style.pointerEvents = 'auto';
+                    redrawReg();
+                };
+                regBox.appendChild(wrap);
+            });
+        };
+        redrawReg();
+
+        trial.bank.forEach(val => {
+            const b = document.createElement('div');
+            b.style.cursor = 'pointer';
+            b.innerHTML = buildMoneyBRLHTML(val, 'sm');
+            b.onclick = () => {
+                if (blockClicks) return;
+                playSound('click');
+                b.style.opacity = '0.24';
+                b.style.pointerEvents = 'none';
+                paid.push({ val, btn: b });
+                redrawReg();
+            };
+            bankBox.appendChild(b);
+        });
+
+        btnPay.onclick = () => {
+            const sum = paid.reduce((acc, p) => acc + p.val, 0);
+            handleNumaAnswer(sum === trial.price, regBox, trial);
+        };
+        return true;
+    }
+
+    return false;
+}
+
+/* 27.4 Plugando o Ciclo 3 no Motor NumaMTS (Seção 26) */
+(function installNumaCycle3Hooks() {
+    if (typeof buildNumaTrialsForModule === 'function' && !buildNumaTrialsForModule._c3Hooked) {
+        const origBuild = buildNumaTrialsForModule;
+        buildNumaTrialsForModule = function (mod) {
+            return origBuild(mod) || buildNumaCycle3Trials(mod);
+        };
+        buildNumaTrialsForModule._c3Hooked = true;
+    }
+
+    if (typeof renderNumaTrial === 'function' && !renderNumaTrial._c3Hooked) {
+        const origRender = renderNumaTrial;
+        renderNumaTrial = function () {
+            if (session && session.numaData) {
+                const trial = session.trials[session.currentTrialIdx];
+                const cycle3Kinds = new Set([
+                    'L6_LINE_JUMP', 'L1_ORDINAL', 'L5_PATTERN', 'L5_GAP', 'L1_INTRUDER',
+                    'L1_CONDITIONAL', 'L4_PART_WHOLE', 'L5_EQUATION', 'L4_SUB_REMOVE',
+                    'L5_BALANCE', 'L4_SHARE_EQUAL', 'L1_SPACE', 'L4_SPACE_PLACE',
+                    'L1_SHAPE_ROT', 'L2_SOLID_REAL', 'L1_SHAPE_ATTR', 'L1_MEASURE',
+                    'L5_SERIATION', 'L5_TIME_SEQ', 'L1_CLOCK', 'L1_MONEY_ID', 'L4_MONEY_SHOP'
+                ]);
+                if (trial && cycle3Kinds.has(trial.kind)) {
+                    clearAllTrialTimers();
+                    blockClicks = true;
+                    trialStartTime = Date.now();
+                    applyGameStageBackground();
+                    const modelArea = document.getElementById('model-area');
+                    const compArea = document.getElementById('comparisons-area');
+                    const badge = document.getElementById('cycle-indicator');
+                    const counterPill = document.getElementById('trial-counter-pill');
+                    const abaDock = document.getElementById('aba-dock');
+                    if (abaDock) abaDock.style.display = 'none';
+                    if (counterPill) counterPill.innerText = `${session.currentTrialIdx + 1} / ${session.trials.length}`;
+                    renderNumaCycle3Trial(trial, modelArea, compArea, badge);
+                    setTimeout(() => { blockClicks = false; }, (state && state.settings && state.settings.latency) || 350);
+                    return;
+                }
+            }
+            return origRender();
+        };
+        renderNumaTrial._c3Hooked = true;
+    }
+})();
