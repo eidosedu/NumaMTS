@@ -570,7 +570,7 @@ function getAllUnlockableModuleIds() {
     getEffectivePhonologicalModules().forEach(m => ids.add(m.id));
     getEffectivePalavrarioDrawers().forEach(d => ids.add(d.id));
     ALL_SYLLABARY_KEYS.forEach(k => ids.add(k));
-    extraModules.forEach(e => ids.add(e));
+    if (typeof extraModules !== 'undefined' && Array.isArray(extraModules)) extraModules.forEach(e => ids.add(e));
     getEffectiveThematicUnits().forEach(t => ids.add(t.id));
     return Array.from(ids);
 }
