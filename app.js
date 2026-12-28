@@ -22923,3 +22923,370 @@ renderLivePrintStudioPreview = function () {
         });
     }
 };
+
+/* ============================================================================
+   30. PATCH v1.0.1 (NUMAMTS) — TRILHA MATEMÁTICA PURA & SANEAMENTO DE SAVES
+   SUBSTITUI renderGrid(), updateCarouselTitle(), selectLevelTab() E ROTA PEI
+   REMOVE FANTASMAS DO ALFAMTS (VOGAIS, ENCONTROS, GEARS E PALAVRAS LIVRES)
+   ============================================================================ */
+
+let numaActiveTabId = 'DAILY_QUEUE';
+
+function getNumaTrailTabs() {
+    const axes = (typeof getEffectiveFunctionalAxes === 'function') ? getEffectiveFunctionalAxes() : [];
+    return [
+        { id: 'DAILY_QUEUE', shortTitle: 'PEI', title: 'Fila do Dia (PEI)' },
+        ...axes
+    ];
+}
+
+/* 30.1 Saneamento automático de saves herdados do AlfaMTS (mata IDs fantasmas) */
+function sanitizeNumaState(st) {
+    if (!st || typeof st !== 'object') return false;
+    let changed = false;
+
+    const routes = (typeof ENTRY_ROUTES !== 'undefined') ? ENTRY_ROUTES : {};
+    if (!routes[st.entryRoute]) {
+        st.entryRoute = 'BASE_PERCEPTUAL';
+        changed = true;
+    }
+    const routeObj = routes[st.entryRoute] || {
+        defaultUnlocked: ['M0_1', 'M0_2', 'M0_3', 'M0_4', 'M5_1'],
+        defaultQueue: ['M0_1', 'M0_2', 'M0_3', 'M0_4']
+    };
+
+    const validIds = new Set(getEffectiveEidosModules().map(m => m.id));
+    if (Array.isArray(st.customModules)) {
+        st.customModules.forEach(cm => { if (cm && cm.id) validIds.add(cm.id); });
+    }
+
+    // Limpa desbloqueados
+    const prevUnlocked = Array.isArray(st.unlocked) ? st.unlocked : [];
+    const cleanUnlocked = prevUnlocked.filter(id => validIds.has(id));
+    if (cleanUnlocked.length !== prevUnlocked.length || cleanUnlocked.length === 0) {
+        st.unlocked = [...new Set([...routeObj.defaultUnlocked, ...cleanUnlocked])];
+        changed = true;
+    }
+
+    // Limpa PEI Multi-Metas e dailyQueue
+    if (Array.isArray(st.peiGoals) && st.peiGoals.length > 0) {
+        st.peiGoals.forEach(g => {
+            const before = Array.isArray(g.items) ? g.items : [];
+            const after = before.filter(id => validIds.has(id));
+            if (after.length !== before.length) {
+                g.items = after;
+                changed = true;
+            }
+        });
+        const activeIdx = Math.max(0, Math.min(st.activePeiGoalIdx || 0, st.peiGoals.length - 1));
+        st.activePeiGoalIdx = activeIdx;
+        if (!Array.isArray(st.peiGoals[activeIdx].items) || st.peiGoals[activeIdx].items.length === 0) {
+            st.peiGoals[activeIdx].items = [...routeObj.defaultQueue];
+            changed = true;
+        }
+        st.dailyQueue = [...st.peiGoals[activeIdx].items];
+    } else {
+        const cleanQ = (Array.isArray(st.dailyQueue) ? st.dailyQueue : []).filter(id => validIds.has(id));
+        const finalQ = cleanQ.length > 0 ? cleanQ : [...routeObj.defaultQueue];
+        st.dailyQueue = finalQ;
+        st.peiGoals = [{ id: 'goal_1', title: 'Meta 1', items: [...finalQ], completed: false }];
+        st.activePeiGoalIdx = 0;
+        changed = true;
+    }
+
+    return changed;
+}
+
+if (typeof state !== 'undefined' && state) {
+    if (sanitizeNumaState(state) && typeof saveState === 'function') {
+        saveState();
+    }
+}
+
+(function installNumaSanitizeHooks() {
+    if (typeof normalizeStudentState === 'function' && !normalizeStudentState._numaSanitized) {
+        const origNorm = normalizeStudentState;
+        normalizeStudentState = function (st) {
+            origNorm(st);
+            sanitizeNumaState(st);
+        };
+        normalizeStudentState._numaSanitized = true;
+    }
+    if (typeof switchActiveStudent === 'function' && !switchActiveStudent._numaSanitized) {
+        const origSwitch = switchActiveStudent;
+        switchActiveStudent = function (stuId) {
+            const res = origSwitch(stuId);
+            if (state && sanitizeNumaState(state)) saveState();
+            return res;
+        };
+        switchActiveStudent._numaSanitized = true;
+    }
+})();
+
+/* 30.2 Construtor de Card Matemático (padrão tátil 3D + SVGs inline) */
+const NUMA_PLAY_ICON_SVG = `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>`;
+const NUMA_LOCK_ICON_SVG = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`;
+
+function buildNumaTrailCard(mod, isCurrentCard, isInPei) {
+    const isUnlocked = Array.isArray(state.unlocked) && state.unlocked.includes(mod.id);
+    const prog = getModuleProgress(mod.id);
+    const isMastered = isModuleMasteredStatus(prog.status);
+    const isPretest = (prog.status === 'mastered_pretest');
+    const isMaintDue = (prog.status === 'maintenance_due' || !!prog.maintenanceDue);
+    const targetDays = mod.consecDays || (state.settings && state.settings.consecDays) || 3;
+    const streak = Math.min(prog.streak || 0, targetDays);
+
+    const card = document.createElement('div');
+    card.className = 'phase-card clean-card';
+    card.dataset.modId = mod.id;
+
+    if (!isUnlocked) card.classList.add('locked');
+    else if (isPretest) card.classList.add('mastered-pretest');
+    else if (isMastered) card.classList.add('mastered');
+    else if (isCurrentCard) card.classList.add('is-current-card');
+    if (isMaintDue) card.classList.add('maintenance-due');
+
+    const badges = [];
+    if (mod.code) badges.push(`<span class="card-axis-chip">${mod.code}</span>`);
+    if (isInPei) badges.push(`<span class="card-pei-chip">PEI</span>`);
+    if (mod.isExtinctionTest) badges.push(`<span class="card-prereq-chip">Extinção</span>`);
+    else if (mod.expansion) badges.push(`<span class="var-pill-tag">Nível ${mod.expansion}</span>`);
+
+    let dotsHTML = '';
+    for (let i = 0; i < targetDays; i++) {
+        dotsHTML += `<span class="day-dot ${(isMastered || i < streak) ? 'filled' : ''}"></span>`;
+    }
+
+    const footerRight = isPretest
+        ? `<span class="status-badge-pretest">Domínio Prévio</span>`
+        : (isMaintDue
+            ? `<span class="status-badge-maintenance">Revisar</span>`
+            : `<span class="day-label"><span class="day-label-count">${isMastered ? targetDays : streak}/${targetDays}</span></span>`);
+
+    card.innerHTML = `
+        <div class="card-top-badges">${badges.join('')}</div>
+        <div class="clean-card-body">
+            <h3 class="clean-card-title">${mod.title}</h3>
+            ${isUnlocked
+                ? `<button type="button" class="card-play-btn" title="Iniciar atividade">${NUMA_PLAY_ICON_SVG}</button>`
+                : `<span class="card-lock-badge" title="Módulo bloqueado">${NUMA_LOCK_ICON_SVG}</span>`
+            }
+        </div>
+        <div class="card-footer-mastery">
+            <div class="days-dots">${dotsHTML}</div>
+            ${footerRight}
+        </div>
+    `;
+
+    const playBtn = card.querySelector('.card-play-btn');
+    if (playBtn) {
+        playBtn.onclick = (ev) => {
+            ev.stopPropagation();
+            triggerCardPlay(mod.id, true);
+        };
+    }
+
+    card.onclick = () => {
+        playSound('click');
+        if (!isUnlocked && activeRole !== 'ANALYST') {
+            customAlert('Módulo Bloqueado', 'Conclua os módulos anteriores ou peça ao Analista para liberar no Gerenciador de Módulos.');
+            return;
+        }
+        if (typeof openTaskActionSheet === 'function') {
+            openTaskActionSheet({
+                id: mod.id,
+                title: `${mod.code ? mod.code + ' — ' : ''}${mod.title}`,
+                desc: mod.desc || '',
+                isEidos: true,
+                isUnlocked
+            });
+        } else if (isUnlocked) {
+            triggerCardPlay(mod.id, true);
+        }
+    };
+
+    return card;
+}
+
+/* 30.3 Novo renderGrid() 100% NumaMTS (zero Silabário / zero Palavras Livres) */
+renderGrid = function () {
+    if (!state) return;
+    sanitizeNumaState(state);
+    if (typeof ensurePeiGoalsState === 'function') ensurePeiGoalsState(state);
+
+    const track = document.getElementById('carousel-track');
+    if (!track) return;
+    track.innerHTML = '';
+
+    const tabs = getNumaTrailTabs();
+    const allMods = getEffectiveEidosModules();
+    const peiSet = new Set(Array.isArray(state.dailyQueue) ? state.dailyQueue : []);
+    const routeMeta = (typeof ENTRY_ROUTES !== 'undefined' && ENTRY_ROUTES[state.entryRoute])
+        ? ENTRY_ROUTES[state.entryRoute]
+        : { shortTitle: 'Base Perceptual' };
+
+    tabs.forEach(tab => {
+        const page = document.createElement('div');
+        page.className = 'carousel-page';
+        page.dataset.axis = tab.id;
+
+        if (tab.id === 'DAILY_QUEUE') {
+            const goals = Array.isArray(state.peiGoals) ? state.peiGoals : [];
+            const gIdx = state.activePeiGoalIdx || 0;
+            const activeGoal = goals[gIdx] || { title: 'Meta 1', items: state.dailyQueue || [] };
+            const goalCounter = goals.length > 1 ? ` (${gIdx + 1}/${goals.length})` : '';
+
+            const div = document.createElement('div');
+            div.className = 'axis-section-divider';
+            div.innerText = `${activeGoal.title}${goalCounter} • PEI ATIVO • ${routeMeta.shortTitle}`;
+            page.appendChild(div);
+
+            const qIds = Array.isArray(state.dailyQueue) ? state.dailyQueue : [];
+            let firstPendingFound = false;
+
+            if (qIds.length === 0) {
+                const empty = document.createElement('div');
+                empty.style.cssText = 'grid-column:1/-1; background:#FFFFFF; border:2px solid var(--border); border-radius:20px; padding:28px 20px; text-align:center;';
+                empty.innerHTML = `
+                    <p style="font-weight:800; color:var(--text-light); margin-bottom:14px;">Nenhum módulo na meta ativa do PEI.</p>
+                    <button type="button" class="btn-action" onclick="openDailyQueueModal()">Configurar Metas do PEI</button>
+                `;
+                page.appendChild(empty);
+            } else {
+                qIds.forEach(mId => {
+                    const mod = getModuleDescriptorById(mId);
+                    if (!mod) return;
+                    const mastered = isModuleMasteredStatus(getModuleProgress(mod.id).status);
+                    const isCur = !mastered && !firstPendingFound;
+                    if (isCur) firstPendingFound = true;
+                    page.appendChild(buildNumaTrailCard(mod, isCur, true));
+                });
+            }
+
+            if (typeof pendingPeiSwitchAnim !== 'undefined' && pendingPeiSwitchAnim && window.AlfaAnimations && typeof window.AlfaAnimations.animatePeiGoalSwitch === 'function') {
+                pendingPeiSwitchAnim = false;
+                window.AlfaAnimations.animatePeiGoalSwitch(page);
+            }
+        } else {
+            const axisMods = allMods.filter(m => m.axis === tab.id);
+            let lastGroup = null;
+            let firstPendingInAxis = false;
+
+            axisMods.forEach(mod => {
+                const grpName = mod.sectionGroup || tab.title;
+                if (grpName !== lastGroup) {
+                    const div = document.createElement('div');
+                    div.className = 'axis-section-divider';
+                    div.innerText = grpName;
+                    page.appendChild(div);
+                    lastGroup = grpName;
+                }
+                const unlocked = Array.isArray(state.unlocked) && state.unlocked.includes(mod.id);
+                const mastered = isModuleMasteredStatus(getModuleProgress(mod.id).status);
+                const isCur = unlocked && !mastered && !firstPendingInAxis;
+                if (isCur) firstPendingInAxis = true;
+                page.appendChild(buildNumaTrailCard(mod, isCur, peiSet.has(mod.id)));
+            });
+
+            // Tarefas Personalizadas (Oficina) no final do Eixo 6 (sem "Palavras Livres")
+            if (tab.id === 'EIXO_ALGORITMOS') {
+                const divCust = document.createElement('div');
+                divCust.className = 'axis-section-divider';
+                divCust.innerText = 'Tarefas Personalizadas (Oficina)';
+                page.appendChild(divCust);
+
+                const customs = Array.isArray(state.customModules) ? state.customModules : [];
+                if (customs.length === 0) {
+                    const emptyBox = document.createElement('div');
+                    emptyBox.style.cssText = 'grid-column:1/-1; background:#FFFFFF; border:2px solid var(--border); border-radius:20px; padding:24px 20px; text-align:center;';
+                    emptyBox.innerHTML = `
+                        <p style="font-weight:800; color:var(--text-light); margin-bottom:12px;">Nenhuma tarefa personalizada criada.</p>
+                        <button type="button" class="btn-action" onclick="openComplements(); if(typeof openComplementsSection==='function') openComplementsSection('STUDIO');">Abrir Oficina de Tarefas</button>
+                    `;
+                    page.appendChild(emptyBox);
+                } else {
+                    customs.forEach(cm => {
+                        page.appendChild(buildNumaTrailCard({ ...cm, code: 'OFIC' }, false, peiSet.has(cm.id)));
+                    });
+                }
+            }
+        }
+
+        track.appendChild(page);
+    });
+
+    const viewport = document.getElementById('carousel-viewport');
+    if (viewport && !viewport._numaScrollBound) {
+        viewport._numaScrollBound = true;
+        let scrollDebounce = null;
+        viewport.addEventListener('scroll', () => {
+            if (scrollDebounce) clearTimeout(scrollDebounce);
+            scrollDebounce = setTimeout(() => {
+                const w = viewport.clientWidth || 1;
+                const idx = Math.round(viewport.scrollLeft / w);
+                const tList = getNumaTrailTabs();
+                if (tList[idx]) {
+                    numaActiveTabId = tList[idx].id;
+                    updateCarouselTitle(idx);
+                }
+            }, 60);
+        }, { passive: true });
+    }
+
+    const activeIdx = Math.max(0, tabs.findIndex(t => t.id === numaActiveTabId));
+    if (viewport) {
+        viewport.scrollTo({ left: activeIdx * (viewport.clientWidth || window.innerWidth), behavior: 'auto' });
+    }
+    updateCarouselTitle(activeIdx);
+};
+
+/* 30.4 Título Dinâmico Limpo (sem gatilho de "Gears do Silabário") e Navegação */
+updateCarouselTitle = function (forcedIdx = null) {
+    const tabs = getNumaTrailTabs();
+    const viewport = document.getElementById('carousel-viewport');
+    let idx = typeof forcedIdx === 'number' ? forcedIdx : tabs.findIndex(t => t.id === numaActiveTabId);
+    if (idx < 0 && viewport) {
+        idx = Math.round(viewport.scrollLeft / Math.max(1, viewport.clientWidth));
+    }
+    idx = Math.max(0, Math.min(idx, tabs.length - 1));
+    const tab = tabs[idx];
+    if (!tab) return;
+
+    numaActiveTabId = tab.id;
+    const titleEl = document.getElementById('dynamic-level-title');
+    if (titleEl) {
+        titleEl.classList.remove('gear-trigger-title');
+        titleEl.onclick = null;
+        titleEl.innerHTML = `<span>${tab.title}</span><span class="level-page-indicator">${idx + 1} / ${tabs.length}</span>`;
+    }
+
+    document.querySelectorAll('.home-bottom-nav .bottom-nav-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.navTab === tab.id);
+    });
+};
+
+selectLevelTab = function (tabId) {
+    playSound('click');
+    const tabs = getNumaTrailTabs();
+    const idx = tabs.findIndex(t => t.id === tabId);
+    if (idx < 0) return;
+    numaActiveTabId = tabId;
+    const viewport = document.getElementById('carousel-viewport');
+    if (viewport) {
+        viewport.scrollTo({ left: idx * (viewport.clientWidth || window.innerWidth), behavior: 'smooth' });
+    }
+    updateCarouselTitle(idx);
+};
+
+/* 30.5 Sugestão automática de PEI baseada nos módulos matemáticos da Rota */
+suggestDailyQueueByRoute = function () {
+    playSound('click');
+    const allMods = getEffectiveEidosModules();
+    const unmastered = allMods
+        .filter(m => !isModuleMasteredStatus(getModuleProgress(m.id).status))
+        .slice(0, 4)
+        .map(m => m.id);
+    const fallback = (ENTRY_ROUTES[state.entryRoute] || ENTRY_ROUTES.BASE_PERCEPTUAL).defaultQueue;
+    dailyQueueDraft = unmastered.length > 0 ? unmastered : [...fallback];
+    if (typeof renderDailyQueueDraftList === 'function') renderDailyQueueDraftList();
+};

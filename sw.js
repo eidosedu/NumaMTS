@@ -2,7 +2,7 @@
    NUMAMTS - SERVICE WORKER OFFLINE-FIRST (sw.js — v1)
    CACHE-FIRST PARA BGs, IMAGENS, ÁUDIOS, FONTES E SCRIPTS • NETWORK-FIRST HTML
    ============================================================================ */
-const CACHE_NAME = 'numamts-offline-v1.0.0';
+const CACHE_NAME = 'numamts-offline-v1.0.1';
 
 const CORE_SHELL_URLS = [
     './',
